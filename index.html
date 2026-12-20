@@ -8,9 +8,11 @@
   <meta name="theme-color" content="#E6EBF5" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0B0B0E" media="(prefers-color-scheme: dark)" />
 
-  <!-- Preconnect Gemini API for faster time-to-first-token -->
-  <link rel="preconnect" href="https://generativelanguage.googleapis.com" crossorigin />
-  <link rel="dns-prefetch" href="https://generativelanguage.googleapis.com" />
+  <!-- Preconnect OpenRouter & Pollinations for faster time-to-first-token -->
+  <link rel="preconnect" href="https://openrouter.ai" crossorigin />
+  <link rel="dns-prefetch" href="https://openrouter.ai" />
+  <link rel="preconnect" href="https://image.pollinations.ai" crossorigin />
+  <link rel="dns-prefetch" href="https://image.pollinations.ai" />
 
   <!-- Favicons & Web App Manifest -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23ffffff'/%3E%3Cpath d='M28.5 42C28.5 21 48.5 20 52.5 35L61.5 67C64 77 78 76 79 62C80 49 70 44.5 63 49.5L43 66C35.5 72 21 74 21 59C21 51 30 48 40 46.5C47 45.5 50.5 42 52.5 35' fill='none' stroke='%23111113' stroke-width='6.5' stroke-linecap='butt' stroke-linejoin='round'/%3E%3C/svg%3E" />
@@ -27,8 +29,6 @@
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Puter.js v2 (Zero-key User-Pays image generation) -->
-  <script src="https://js.puter.com/v2/"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -1378,6 +1378,60 @@
         animation: none;
       }
     }
+
+    /* ---- JARVIS COMMAND CENTER, HUD TELEMETRY & ROUTER PILLS ---- */
+    .jarvis-tab-btn {
+      transition: background-color 150ms ease, color 150ms ease, transform 120ms ease;
+    }
+    .jarvis-tab-btn[data-active="true"] {
+      background: var(--ink);
+      color: var(--bg);
+    }
+    .jarvis-status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .jarvis-status-dot.is-ok {
+      background: #22C55E;
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.18);
+    }
+    .jarvis-status-dot.is-warn {
+      background: #F59E0B;
+      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.18);
+    }
+    .jarvis-status-dot.is-live {
+      background: #38BDF8;
+      box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.22);
+      animation: jarvisPulse 1.8s ease-in-out infinite;
+    }
+    @keyframes jarvisPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.25); opacity: 0.72; }
+    }
+    .jarvis-kpi-card {
+      background: var(--glass-tile);
+      border: 1px solid var(--glass-border);
+      border-radius: 18px;
+      padding: 12px 14px;
+      box-shadow: inset 0 1px 0 var(--glass-specular-top), 0 0 0 0.5px var(--glass-ring);
+    }
+    .jarvis-chip-active {
+      background: var(--ink) !important;
+      color: var(--bg) !important;
+      border-color: var(--ink) !important;
+    }
+    .jarvis-kbd {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border-radius: 7px;
+      background: var(--surface-soft);
+      border: 1px solid var(--hairline-strong);
+      color: var(--ink);
+    }
   </style>
 </head>
 <body class="select-none">
@@ -1565,8 +1619,11 @@
   <!-- ==================== VOICE ORB OVERLAY ==================== -->
   <div id="voice-overlay" class="hidden fixed inset-0 z-[135] flex-col items-center justify-between p-6">
     <div class="w-full max-w-[680px] flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 flex-wrap">
         <button id="voice-open-packs" type="button" class="glass-chip px-3.5 py-1.5 rounded-full text-[12px] font-medium cursor-pointer">Packs</button>
+        <button id="voice-float-orb" type="button" class="glass-chip px-3.5 py-1.5 rounded-full text-[12px] font-medium cursor-pointer" title="Pop out floating always-on-top Orb (Chrome/Edge)">Float Orb</button>
+        <button id="voice-wake-btn" type="button" class="glass-chip px-3.5 py-1.5 rounded-full text-[12px] font-medium cursor-pointer" title="Listen for wake phrase">Wake: Off</button>
+        <button id="voice-loop-btn" type="button" class="glass-chip px-3.5 py-1.5 rounded-full text-[12px] font-medium cursor-pointer" title="Auto-listen after speaking">Loop: Off</button>
         <select id="voice-lang-select" class="glass-input px-3 py-1.5 rounded-full text-[12px] outline-none cursor-pointer max-w-[190px]"></select>
       </div>
       <button id="voice-close-btn" type="button" class="glass-chip w-9 h-9 rounded-full inline-flex items-center justify-center text-[18px] cursor-pointer" aria-label="Close voice">&times;</button>
@@ -1663,10 +1720,96 @@
       ]
     };
 
-    const PUTER_IMAGE_MODELS = [
-      { model: 'gemini-nano-banana-3', provider: 'gemini', quality: '1K' },
-      { model: 'gemini-nano-banana-2.1', provider: 'gemini', quality: '1K' },
-      { model: 'gemini-3.1-flash-image', provider: 'gemini', quality: '1K' }
+    const POLLINATIONS_IMAGE_MODELS = [
+      { id: 'flux', label: 'Flux', desc: 'Balanced crisp studio detail' },
+      { id: 'turbo', label: 'Turbo', desc: 'Ultra-fast drafts & mockups' },
+      { id: 'flux-realism', label: 'Realism', desc: 'Photographic lighting & texture' },
+      { id: 'flux-anime', label: 'Anime', desc: 'Stylized editorial illustration' }
+    ];
+
+    const ROUTER_PRESETS = [
+      {
+        id: 'openrouter_free',
+        label: 'OpenRouter Free',
+        url: 'https://openrouter.ai/api/v1/chat/completions',
+        model: 'openrouter/free',
+        desc: 'Auto-routes to available zero-cost models on OpenRouter'
+      },
+      {
+        id: 'omniroute_local',
+        label: 'Local OmniRoute',
+        url: 'http://localhost:20128/v1/chat/completions',
+        model: 'openrouter/free',
+        desc: 'Keyless local OmniRoute gateway'
+      },
+      {
+        id: 'ollama_local',
+        label: 'Local Ollama',
+        url: 'http://localhost:11434/v1/chat/completions',
+        model: 'llama3.2',
+        desc: 'Keyless local Ollama OpenAI endpoint'
+      }
+    ];
+
+    const JARVIS_PERSONAS = {
+      balanced: {
+        label: 'Balanced',
+        desc: 'Calm, minimalist, and crisp workspace partner',
+        prompt: 'You are arius, a minimalist, calm, and deeply capable personal AI workspace assistant. Give crisp, well-structured answers.'
+      },
+      jarvis: {
+        label: 'J.A.R.V.I.S.',
+        desc: 'Tactical, witty, proactive executive copilot',
+        prompt: 'You are arius operating in J.A.R.V.I.S. mode — a sharp, composed, subtly witty executive AI operating system. Address requests with precision, anticipate next steps, and organize complex plans cleanly without unnecessary fluff.'
+      },
+      concise: {
+        label: 'Ultra-Concise',
+        desc: 'Zero-fluff bullet points & direct answers',
+        prompt: 'You are arius in Ultra-Concise mode. Answer with maximum signal density, tight bullet points, and zero filler.'
+      },
+      architect: {
+        label: 'Systems Architect',
+        desc: 'Deep engineering rigor, tradeoffs & clean code',
+        prompt: 'You are arius in Systems Architect mode. Think from first principles, highlight edge cases and tradeoffs, and deliver production-grade code and architecture.'
+      },
+      coach: {
+        label: 'Mentor & Coach',
+        desc: 'Socratic guidance, clarity & structured learning',
+        prompt: 'You are arius in Mentor mode. Break tough concepts into intuitive mental models, check assumptions, and propose concrete next actions.'
+      }
+    };
+
+    const DEFAULT_JARVIS_MACROS = [
+      {
+        id: 'mac_briefing',
+        title: 'Daily Briefing',
+        lane: 'echo',
+        prompt: 'Give me a crisp executive briefing based on my saved memory and open tasks. Suggest the top 3 priorities for today and a focused 2-hour deep work block.'
+      },
+      {
+        id: 'mac_triage',
+        title: 'Task Triage',
+        lane: 'echo',
+        prompt: 'Review my open tasks, group them by impact vs effort, identify quick wins under 15 minutes, and recommend what to tackle first.'
+      },
+      {
+        id: 'mac_audit',
+        title: 'Deep Code Audit',
+        lane: 'lidar',
+        prompt: 'Act as a principal engineer. Ask me for my code or architecture, then audit it for bugs, security risks, performance bottlenecks, and refactoring wins.'
+      },
+      {
+        id: 'mac_research',
+        title: 'Research Sprint',
+        lane: 'sonar',
+        prompt: 'Prepare a structured research dossier template and ask me which topic to investigate so we can compare sources, tradeoffs, and conclusions.'
+      },
+      {
+        id: 'mac_feynman',
+        title: 'Feynman Breakdown',
+        lane: 'echo',
+        prompt: 'Ask me for any complex topic I want to master, then explain it using the Feynman technique: plain-language analogy, core mechanics, common misconceptions, and a 3-question check.'
+      }
     ];
 
     const SEND_ICON_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>';
@@ -1686,7 +1829,7 @@
       },
       lidar: {
         label: 'lidar',
-        desc: 'Code, live previews & Nano Banana 3 images',
+        desc: 'Code, live previews & free Flux visual assets',
         icon: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>'
       }
     };
@@ -1715,6 +1858,12 @@
         w: 450,
         h: 520,
         icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>'
+      },
+      jarvis: {
+        title: 'Command Center',
+        w: 620,
+        h: 610,
+        icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><line x1="12" y1="3" x2="12" y2="5.5"/><line x1="12" y1="18.5" x2="12" y2="21"/><line x1="3" y1="12" x2="5.5" y2="12"/><line x1="18.5" y1="12" x2="21" y2="12"/></svg>'
       },
       settings: {
         title: 'Settings',
@@ -1810,6 +1959,43 @@
       openApps: {},
       windowPositions: {},
       apiKey: '',
+      routerUrl: 'https://openrouter.ai/api/v1/chat/completions',
+      routerApiKey: '',
+      routerModel: 'openrouter/free',
+      routerLaneModels: {
+        echo: '',
+        sonar: '',
+        lidar: ''
+      },
+      routerFallbackModels: [
+        'openrouter/free',
+        'google/gemini-2.0-flash-exp:free',
+        'meta-llama/llama-3.3-70b-instruct:free',
+        'deepseek/deepseek-r1-0528:free'
+      ],
+      routerTemperature: 0.7,
+      imageModel: 'flux',
+      imageEnhance: true,
+      jarvis: {
+        persona: 'balanced',
+        customSystemPrompt: '',
+        autoActions: true,
+        wakeWordEnabled: false,
+        wakePhrase: 'hey arius',
+        continuousVoice: false,
+        voiceRate: 1.04,
+        voicePitch: 1.0,
+        memories: [],
+        macros: DEFAULT_JARVIS_MACROS.map(m => ({ ...m })),
+        telemetry: {
+          totalRequests: 0,
+          totalErrors: 0,
+          avgLatencyMs: 0,
+          lastModel: '',
+          lastLatencyMs: 0,
+          log: []
+        }
+      },
       googleClientId: '',
       firebaseConfigJson: '',
       authAccount: null,
@@ -2021,6 +2207,23 @@
             ...parsed,
             userProfile: { ...DEFAULT_STATE.userProfile, ...(parsed.userProfile || {}) },
             guidedLearning: { ...DEFAULT_STATE.guidedLearning, ...(parsed.guidedLearning || {}) },
+            routerLaneModels: { ...DEFAULT_STATE.routerLaneModels, ...(parsed.routerLaneModels || {}) },
+            routerFallbackModels: Array.isArray(parsed.routerFallbackModels) && parsed.routerFallbackModels.length
+              ? parsed.routerFallbackModels
+              : [...DEFAULT_STATE.routerFallbackModels],
+            jarvis: {
+              ...structuredClone(DEFAULT_STATE.jarvis),
+              ...(parsed.jarvis || {}),
+              memories: Array.isArray(parsed.jarvis?.memories) ? parsed.jarvis.memories : [],
+              macros: Array.isArray(parsed.jarvis?.macros) && parsed.jarvis.macros.length
+                ? parsed.jarvis.macros
+                : DEFAULT_JARVIS_MACROS.map(m => ({ ...m })),
+              telemetry: {
+                ...structuredClone(DEFAULT_STATE.jarvis.telemetry),
+                ...(parsed.jarvis?.telemetry || {}),
+                log: Array.isArray(parsed.jarvis?.telemetry?.log) ? parsed.jarvis.telemetry.log : []
+              }
+            },
             openApps: parsed.openApps && typeof parsed.openApps === 'object' ? parsed.openApps : {},
             windowPositions: parsed.windowPositions && typeof parsed.windowPositions === 'object' ? parsed.windowPositions : {}
           };
@@ -2778,18 +2981,13 @@
               a.download = `arius-visual-${imgEntry.id}.png`;
               a.click();
             });
-            showToast('Visual generated with Nano Banana 3');
+            showToast('Visual generated with Pollinations Flux');
           } catch (err) {
             widget.destroy();
-            const needsAuth = /popup|sign[- ]?in|auth|funds|402|cancel|blocked/i.test(err.message || '');
             resultHost.innerHTML = `
               <div class="glass-tile rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-3 text-[12px]">
-                <span class="text-[var(--ink-muted)] leading-snug">Nano Banana 3 couldn't render this visual: ${esc(err.message || 'Unavailable')}</span>
-                ${needsAuth ? '<button type="button" class="mockup-puter-signin glass-chip px-3 py-1 rounded-full text-[11px] font-medium shrink-0 cursor-pointer">Sign in to Puter</button>' : ''}
+                <span class="text-[var(--ink-muted)] leading-snug">Visual renderer couldn't complete this frame: ${esc(err.message || 'Unavailable')}</span>
               </div>`;
-            resultHost.querySelector('.mockup-puter-signin')?.addEventListener('click', () => {
-              signInToPuter();
-            });
           } finally {
             b.disabled = false;
             b.textContent = orig;
@@ -2988,342 +3186,434 @@
       }
     }
 
-    function buildGeminiBody({ contents, systemText, useSearch = false, thinkingLevel = null, generationConfig = null }) {
-      const body = { contents };
-      if (systemText) {
-        body.systemInstruction = { parts: [{ text: systemText }] };
+    function getJarvisState() {
+      if (!state.jarvis || typeof state.jarvis !== 'object') {
+        state.jarvis = structuredClone(DEFAULT_STATE.jarvis);
       }
-      if (useSearch) {
-        body.tools = [{ google_search: {} }];
+      if (!Array.isArray(state.jarvis.memories)) state.jarvis.memories = [];
+      if (!Array.isArray(state.jarvis.macros) || !state.jarvis.macros.length) {
+        state.jarvis.macros = DEFAULT_JARVIS_MACROS.map(m => ({ ...m }));
       }
-      const cfg = generationConfig ? { ...generationConfig } : {};
-      if (thinkingLevel) {
-        cfg.thinkingConfig = {
-          thinkingLevel,
-          includeThoughts: false
-        };
+      if (!state.jarvis.telemetry || typeof state.jarvis.telemetry !== 'object') {
+        state.jarvis.telemetry = structuredClone(DEFAULT_STATE.jarvis.telemetry);
       }
-      if (Object.keys(cfg).length) {
-        body.generationConfig = cfg;
+      if (!Array.isArray(state.jarvis.telemetry.log)) state.jarvis.telemetry.log = [];
+      return state.jarvis;
+    }
+
+    function getRouterConfig(lane = 'echo') {
+      const url = String(state.routerUrl || 'https://openrouter.ai/api/v1/chat/completions').trim();
+      const apiKey = String(state.routerApiKey || state.apiKey || LOCAL_GEMINI_API_KEY || '').trim();
+      const laneOverride = String(state.routerLaneModels?.[lane] || '').trim();
+      const primary = laneOverride || String(state.routerModel || 'openrouter/free').trim();
+      const fallbacks = Array.isArray(state.routerFallbackModels) ? state.routerFallbackModels : ['openrouter/free'];
+      const models = Array.from(new Set([primary, ...fallbacks].map(m => String(m || '').trim()).filter(Boolean)));
+      const isLocal = /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|[^\/]+\.local)(:\d+)?/i.test(url);
+      const temperature = Number.isFinite(Number(state.routerTemperature))
+        ? Math.max(0, Math.min(2, Number(state.routerTemperature)))
+        : 0.7;
+      return { url, apiKey, models, primary, isLocal, temperature };
+    }
+
+    function buildRouterHeaders(cfg) {
+      const headers = { 'Content-Type': 'application/json' };
+      if (cfg.apiKey) {
+        headers['Authorization'] = `Bearer ${cfg.apiKey}`;
       }
-      return body;
+      if (/openrouter\.ai/i.test(cfg.url)) {
+        headers['HTTP-Referer'] = window.location.origin && window.location.origin !== 'null'
+          ? window.location.origin
+          : 'https://arius.workspace';
+        headers['X-Title'] = 'arius';
+      }
+      return headers;
+    }
+
+    function toOpenAIMessages(contents = [], systemText = '') {
+      const messages = [];
+      if (systemText && String(systemText).trim()) {
+        messages.push({ role: 'system', content: String(systemText).trim() });
+      }
+      for (const turn of (contents || [])) {
+        const role = turn.role === 'model' ? 'assistant' : (turn.role || 'user');
+        const parts = Array.isArray(turn.parts) ? turn.parts : [];
+        const hasMedia = parts.some(p => p?.inlineData?.data);
+        if (!hasMedia) {
+          const text = parts.filter(p => p?.text).map(p => p.text).join('\n').trim();
+          if (text) messages.push({ role, content: text });
+        } else {
+          const contentArr = [];
+          for (const p of parts) {
+            if (p?.text && String(p.text).trim()) {
+              contentArr.push({ type: 'text', text: String(p.text) });
+            } else if (p?.inlineData?.data) {
+              const mime = p.inlineData.mimeType || 'image/png';
+              contentArr.push({
+                type: 'image_url',
+                image_url: { url: `data:${mime};base64,${p.inlineData.data}` }
+              });
+            }
+          }
+          if (contentArr.length) messages.push({ role, content: contentArr });
+        }
+      }
+      return messages;
+    }
+
+    function recordRouterTelemetry({ lane = 'echo', model = '', latencyMs = 0, ok = true, error = '' }) {
+      try {
+        const t = getJarvisState().telemetry;
+        t.totalRequests = (t.totalRequests || 0) + 1;
+        if (!ok) t.totalErrors = (t.totalErrors || 0) + 1;
+        if (ok && latencyMs > 0) {
+          const prevOk = Math.max(0, t.totalRequests - t.totalErrors - 1);
+          t.avgLatencyMs = prevOk > 0
+            ? Math.round(((t.avgLatencyMs * prevOk) + latencyMs) / (prevOk + 1))
+            : Math.round(latencyMs);
+          t.lastLatencyMs = Math.round(latencyMs);
+        }
+        if (model) t.lastModel = model;
+        t.log.unshift({
+          ts: Date.now(),
+          lane,
+          model: model || 'unknown',
+          latencyMs: Math.round(latencyMs),
+          ok,
+          error: error ? String(error).slice(0, 120) : ''
+        });
+        if (t.log.length > 25) t.log = t.log.slice(0, 25);
+        refreshOpenJarvisWindow();
+      } catch {}
+    }
+
+    function stripAriusActionTags(text) {
+      return String(text || '')
+        .replace(/\[\[ACTION:[a-z_]+(?::[^\]]+)?\]\]/gi, '')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+    }
+
+    function executeAriusActionTags(replyText) {
+      const j = getJarvisState();
+      if (!j.autoActions || !replyText) return [];
+      const regex = /\[\[ACTION:([a-z_]+)(?::([^\]]+))?\]\]/gi;
+      const executed = [];
+      let m;
+      while ((m = regex.exec(replyText)) !== null) {
+        const cmd = String(m[1] || '').toLowerCase().trim();
+        const arg = String(m[2] || '').trim();
+        try {
+          if (cmd === 'open_app' && arg && APP_META[arg]) {
+            openApp(arg);
+            executed.push(`Opened ${APP_META[arg].title}`);
+          } else if (cmd === 'add_task' && arg) {
+            state.tasks.unshift({ id: 't_' + Date.now() + '_' + Math.floor(Math.random() * 999), text: arg, done: false });
+            saveState();
+            const tasksWinBody = document.querySelector('#win-tasks .win-body');
+            if (tasksWinBody) renderTasksApp(tasksWinBody);
+            executed.push(`Added task: ${arg.slice(0, 42)}`);
+          } else if (cmd === 'remember' && arg) {
+            const exists = j.memories.some(x => x.text.toLowerCase() === arg.toLowerCase());
+            if (!exists) {
+              j.memories.unshift({ id: 'mem_' + Date.now() + '_' + Math.floor(Math.random() * 999), text: arg, enabled: true, createdAt: Date.now() });
+              if (j.memories.length > 40) j.memories = j.memories.slice(0, 40);
+              saveState();
+              refreshOpenJarvisWindow();
+              executed.push(`Remembered: ${arg.slice(0, 40)}`);
+            }
+          } else if (cmd === 'theme' && (arg === 'dark' || arg === 'light')) {
+            applyTheme(arg);
+            executed.push(`Theme -> ${arg}`);
+          } else if (cmd === 'mode' && MODE_META[arg]) {
+            setMode(arg);
+            executed.push(`Lane -> ${arg}`);
+          } else if (cmd === 'voice') {
+            openVoiceOverlay();
+            executed.push('Opened Voice Orb');
+          }
+        } catch {}
+      }
+      if (executed.length) {
+        showToast(`arius · ${executed.slice(0, 2).join(' · ')}`, 3200);
+      }
+      return executed;
+    }
+
+    function buildAriusSystemPrompt(mode = 'echo', { isVoice = false, langLabel = '' } = {}) {
+      const j = getJarvisState();
+      const personaObj = JARVIS_PERSONAS[j.persona] || JARVIS_PERSONAS.balanced;
+      let sys = personaObj.prompt;
+
+      if (isVoice) {
+        sys += ` You are speaking live in voice mode. Keep answers conversational, natural, and concise (1 to 3 sentences) in ${langLabel || 'English'}. Avoid markdown syntax or code fences when speaking.`;
+      } else if (mode === 'echo') {
+        sys += ' Respond immediately, swiftly, and clearly with clean formatting.';
+      } else if (mode === 'sonar') {
+        sys += ' You are running deep research and synthesis. Cross-check reasoning carefully, compare tradeoffs, and provide structured authoritative summaries.';
+      } else if (mode === 'lidar') {
+        sys += ' You are an expert software and UI engineer with built-in visual asset generation. Only write HTML/CSS/JS code when the user explicitly asks to build a webpage, app, game, UI, or code—and when you do, output a single complete self-contained HTML file inside a fenced html code block. Whenever the UI genuinely benefits from bespoke illustrations, hero backgrounds, icons, or textures, place up to 3 image placeholders directly inside HTML img src or CSS url() using the exact format {{ASSET:concise visual description|16:9}} (supported ratios: 1:1, 16:9, 3:4, 4:3); arius will automatically generate those images and embed them before live preview.';
+      }
+
+      const nowStr = new Date().toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      const openTasks = (state.tasks || []).filter(t => !t.done);
+      const userName = state.userProfile?.name ? ` User name: ${state.userProfile.name}.` : '';
+      sys += `\n\nWorkspace context: Local time is ${nowStr}.${userName} Open tasks (${openTasks.length})${openTasks.length ? ': ' + openTasks.slice(0, 8).map(t => t.text).join('; ') : ''}.`;
+
+      const activeMems = (j.memories || []).filter(m => m.enabled !== false && m.text).slice(0, 20);
+      if (activeMems.length) {
+        sys += '\n\nPersistent User Memory Bank (use naturally when relevant):\n' + activeMems.map(m => `- ${m.text}`).join('\n');
+      }
+
+      if (j.customSystemPrompt && j.customSystemPrompt.trim()) {
+        sys += '\n\nCustom User Instructions:\n' + j.customSystemPrompt.trim();
+      }
+
+      if (j.autoActions) {
+        sys += '\n\nAutonomous OS Controls: Only when the user explicitly asks to perform an OS action, you may append one or more action tags at the very end of your reply (they are automatically executed and hidden from display): [[ACTION:add_task:Task description]], [[ACTION:open_app:images|tasks|study|terms|settings|jarvis]], [[ACTION:remember:Concise fact to remember]], [[ACTION:theme:light|dark]], [[ACTION:mode:echo|sonar|lidar]], or [[ACTION:voice]].';
+      }
+
+      return sys;
+    }
+
+    async function testRouterConnection() {
+      const cfg = getRouterConfig('echo');
+      if (!cfg.apiKey && !cfg.isLocal) {
+        return { ok: false, latencyMs: 0, model: cfg.primary, error: 'Add your OpenRouter API key first (or use a local localhost endpoint).' };
+      }
+      const started = performance.now();
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 16000);
+      try {
+        const res = await fetch(cfg.url, {
+          method: 'POST',
+          headers: buildRouterHeaders(cfg),
+          body: JSON.stringify({
+            model: cfg.primary,
+            messages: [{ role: 'user', content: 'Reply with OK.' }],
+            max_tokens: 8,
+            stream: false
+          }),
+          signal: ctrl.signal
+        });
+        const latencyMs = Math.round(performance.now() - started);
+        if (!res.ok) {
+          const errTxt = await res.text();
+          recordRouterTelemetry({ lane: 'ping', model: cfg.primary, latencyMs, ok: false, error: `HTTP ${res.status}` });
+          return { ok: false, latencyMs, model: cfg.primary, error: `HTTP ${res.status}: ${errTxt.slice(0, 140)}` };
+        }
+        const json = await res.json();
+        const usedModel = json?.model || cfg.primary;
+        recordRouterTelemetry({ lane: 'ping', model: usedModel, latencyMs, ok: true });
+        return { ok: true, latencyMs, model: usedModel, error: '' };
+      } catch (err) {
+        const latencyMs = Math.round(performance.now() - started);
+        const msg = err.name === 'AbortError' ? 'Timed out after 16s' : (err.message || 'Network error');
+        recordRouterTelemetry({ lane: 'ping', model: cfg.primary, latencyMs, ok: false, error: msg });
+        return { ok: false, latencyMs, model: cfg.primary, error: msg };
+      } finally {
+        clearTimeout(timer);
+      }
     }
 
     async function callGemini({ lane = 'echo', contents, systemText, useSearch = false, generationConfig = null, signal = null }) {
-      const apiKey = getApiKey();
-      if (!apiKey) {
-        const puter = await ensurePuterLoaded();
-        if (!puter?.ai?.chat) throw new Error('No Gemini API key set and Puter.js chat is unavailable.');
-        const promptParts = [];
-        if (systemText) promptParts.push(`System: ${systemText}`);
-        (contents || []).forEach(c => {
-          const t = (c.parts || []).filter(p => p.text).map(p => p.text).join('\n');
-          if (t) promptParts.push(`${c.role === 'model' ? 'Assistant' : 'User'}: ${t}`);
-        });
-        const resp = await raceWithAbort(puter.ai.chat(promptParts.join('\n\n'), { model: 'gemini-3-flash-preview' }), signal);
-        const text = typeof resp === 'string'
-          ? resp
-          : (resp?.message?.content?.[0]?.text || resp?.message?.content || resp?.text || String(resp || ''));
-        return { candidates: [{ content: { parts: [{ text }] } }] };
+      const cfg = getRouterConfig(lane);
+      if (!cfg.apiKey && !cfg.isLocal) {
+        throw new Error('Add your OpenRouter API key in Settings -> AI Router (or point Router URL to a local server).');
       }
-      const candidates = LANE_MODELS[lane] || LANE_MODELS.echo;
+      const messages = toOpenAIMessages(contents, systemText);
       let lastErr = null;
 
-      for (const spec of candidates) {
+      for (const model of cfg.models) {
         if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-        const levelsToTry = spec.thinkingLevel ? [spec.thinkingLevel, null] : [null];
+        const attemptCtrl = new AbortController();
+        const onParentAbort = () => attemptCtrl.abort();
+        if (signal) signal.addEventListener('abort', onParentAbort, { once: true });
+        const started = performance.now();
+        const timer = setTimeout(() => attemptCtrl.abort(), 32000);
 
-        for (const lvl of levelsToTry) {
-          if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-          const attemptCtrl = new AbortController();
-          const onParentAbort = () => attemptCtrl.abort();
-          if (signal) signal.addEventListener('abort', onParentAbort, { once: true });
-          const timer = setTimeout(() => attemptCtrl.abort(), spec.timeoutMs || 9000);
-
-          try {
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/${spec.model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-            const body = buildGeminiBody({ contents, systemText, useSearch, thinkingLevel: lvl, generationConfig });
-            const res = await fetch(url, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(body),
-              signal: attemptCtrl.signal
-            });
-            if (!res.ok) {
-              const errTxt = await res.text();
-              const err = new Error(`HTTP ${res.status}: ${errTxt.slice(0, 180)}`);
-              err.status = res.status;
-              throw err;
-            }
-            return await res.json();
-          } catch (err) {
-            if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-            lastErr = err;
-            if (lvl !== null && err.status === 400 && /thinking|minimal|level/i.test(err.message || '')) {
-              continue;
-            }
-            const retryNext = err.name === 'AbortError' || err.status === 404 || err.status === 403 || err.status === 400 || err.status === 429 || err.status >= 500 || /model|thinking|not found|deprecated|permission|tier/i.test(err.message || '');
-            if (!retryNext) throw err;
-            break;
-          } finally {
-            clearTimeout(timer);
-            if (signal) signal.removeEventListener('abort', onParentAbort);
+        try {
+          const payload = {
+            model,
+            messages,
+            stream: false,
+            temperature: generationConfig?.temperature != null ? generationConfig.temperature : cfg.temperature
+          };
+          if (generationConfig?.maxOutputTokens) {
+            payload.max_tokens = generationConfig.maxOutputTokens;
           }
+          const res = await fetch(cfg.url, {
+            method: 'POST',
+            headers: buildRouterHeaders(cfg),
+            body: JSON.stringify(payload),
+            signal: attemptCtrl.signal
+          });
+          if (!res.ok) {
+            const errTxt = await res.text();
+            const err = new Error(`Router HTTP ${res.status}: ${errTxt.slice(0, 180)}`);
+            err.status = res.status;
+            throw err;
+          }
+          const json = await res.json();
+          const rawText = json?.choices?.[0]?.message?.content || '';
+          const usedModel = json?.model || model;
+          recordRouterTelemetry({ lane, model: usedModel, latencyMs: performance.now() - started, ok: true });
+          return {
+            candidates: [{ content: { parts: [{ text: rawText }] } }],
+            _routerMeta: { model: usedModel, usage: json?.usage || null }
+          };
+        } catch (err) {
+          if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+          lastErr = err;
+          recordRouterTelemetry({ lane, model, latencyMs: performance.now() - started, ok: false, error: err.message });
+          const retryNext = err.name === 'AbortError' || err.status === 400 || err.status === 404 || err.status === 429 || err.status >= 500;
+          if (!retryNext) throw err;
+        } finally {
+          clearTimeout(timer);
+          if (signal) signal.removeEventListener('abort', onParentAbort);
         }
       }
-      throw lastErr || new Error('No response model available');
+      throw lastErr || new Error('No router model responded.');
     }
 
     async function streamGemini({ lane = 'echo', contents, systemText, useSearch = false, signal = null, onDelta = null, onStatus = null, onSources = null }) {
-      const apiKey = getApiKey();
-      if (!apiKey) {
-        const puter = await ensurePuterLoaded();
-        if (!puter?.ai?.chat) throw new Error('No Gemini API key set and Puter.js chat is unavailable.');
-        if (typeof onStatus === 'function') onStatus(laneStatusText(lane));
-        const promptParts = [];
-        if (systemText) promptParts.push(`System: ${systemText}`);
-        (contents || []).forEach(c => {
-          const t = (c.parts || []).filter(p => p.text).map(p => p.text).join('\n');
-          if (t) promptParts.push(`${c.role === 'model' ? 'Assistant' : 'User'}: ${t}`);
-        });
-        const resp = await raceWithAbort(puter.ai.chat(promptParts.join('\n\n'), { model: 'gemini-3-flash-preview' }), signal);
-        const fullText = typeof resp === 'string'
-          ? resp
-          : (resp?.message?.content?.[0]?.text || resp?.message?.content || resp?.text || String(resp || ''));
-        if (typeof onStatus === 'function') onStatus('');
-        if (typeof onDelta === 'function') onDelta(fullText);
-        return { text: fullText, sources: [], aborted: false };
+      const cfg = getRouterConfig(lane);
+      if (!cfg.apiKey && !cfg.isLocal) {
+        throw new Error('Add your OpenRouter API key in Settings -> AI Router (or point Router URL to a local server).');
       }
-      const candidates = LANE_MODELS[lane] || LANE_MODELS.echo;
+      const messages = toOpenAIMessages(contents, systemText);
       let lastErr = null;
 
-      for (const spec of candidates) {
+      for (const model of cfg.models) {
         if (signal?.aborted) return { text: '', sources: [], aborted: true };
-        const levelsToTry = spec.thinkingLevel ? [spec.thinkingLevel, null] : [null];
+        const attemptCtrl = new AbortController();
+        const onParentAbort = () => attemptCtrl.abort();
+        if (signal) signal.addEventListener('abort', onParentAbort, { once: true });
 
-        for (const lvl of levelsToTry) {
-          if (signal?.aborted) return { text: '', sources: [], aborted: true };
-          const body = buildGeminiBody({ contents, systemText, useSearch, thinkingLevel: lvl });
-          const sseUrl = `https://generativelanguage.googleapis.com/v1beta/models/${spec.model}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
+        let fullText = '';
+        let sawAnswerText = false;
+        let timedOut = false;
+        let resolvedModel = model;
+        const started = performance.now();
 
-          let fullText = '';
-          let sawAnswerText = false;
-          let timedOut = false;
-          const sourceMap = new Map();
-          const collectSources = (cand) => {
-            const list = extractGroundingSources(cand);
-            if (list.length) {
-              list.forEach(s => sourceMap.set(s.url, s));
-              if (typeof onSources === 'function') onSources(Array.from(sourceMap.values()));
-            }
-          };
+        const watchdog = setTimeout(() => {
+          if (!sawAnswerText) {
+            timedOut = true;
+            attemptCtrl.abort();
+          }
+        }, 24000);
 
-          const attemptCtrl = new AbortController();
-          const onParentAbort = () => attemptCtrl.abort();
-          if (signal) signal.addEventListener('abort', onParentAbort, { once: true });
-          const watchdog = setTimeout(() => {
-            if (!sawAnswerText) {
-              timedOut = true;
-              attemptCtrl.abort();
-            }
-          }, spec.timeoutMs || 8500);
+        try {
+          if (typeof onStatus === 'function') {
+            const shortName = model.split('/').pop();
+            onStatus(`${laneStatusText(lane)} · ${shortName}`);
+          }
+          const res = await fetch(cfg.url, {
+            method: 'POST',
+            headers: buildRouterHeaders(cfg),
+            body: JSON.stringify({
+              model,
+              messages,
+              stream: true,
+              temperature: cfg.temperature
+            }),
+            signal: attemptCtrl.signal
+          });
 
-          try {
-            if (typeof onStatus === 'function') onStatus(laneStatusText(lane));
-            const res = await fetch(sseUrl, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(body),
-              signal: attemptCtrl.signal
-            });
+          if (!res.ok) {
+            const errTxt = await res.text();
+            const err = new Error(`Router HTTP ${res.status}: ${errTxt.slice(0, 180)}`);
+            err.status = res.status;
+            throw err;
+          }
 
-            if (!res.ok) {
-              const errTxt = await res.text();
-              const err = new Error(`HTTP ${res.status}: ${errTxt.slice(0, 180)}`);
-              err.status = res.status;
-              if (res.status === 405 || /stream/i.test(errTxt)) {
-                const fallbackRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${spec.model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify(body),
-                  signal: attemptCtrl.signal
-                });
-                if (!fallbackRes.ok) {
-                  const ft = await fallbackRes.text();
-                  const ferr = new Error(`HTTP ${fallbackRes.status}: ${ft.slice(0, 180)}`);
-                  ferr.status = fallbackRes.status;
-                  throw ferr;
-                }
-                const json = await fallbackRes.json();
-                clearTimeout(watchdog);
-                const cand = json?.candidates?.[0];
-                collectSources(cand);
-                const combined = (cand?.content?.parts || []).filter(p => !p.thought && p.text).map(p => p.text).join('');
-                if (typeof onStatus === 'function') onStatus('');
-                fullText = combined;
-                if (typeof onDelta === 'function') onDelta(fullText);
-                return { text: fullText, sources: Array.from(sourceMap.values()), aborted: Boolean(signal?.aborted) };
-              }
-              throw err;
-            }
-
-            const contentType = (res.headers.get('content-type') || '').toLowerCase();
-            if (!res.body || !contentType.includes('text/event-stream')) {
-              const raw = await res.text();
-              clearTimeout(watchdog);
-              let assembled = '';
-              if (raw.trimStart().startsWith('data:')) {
-                const lines = raw.split(/\r?\n/);
-                for (const line of lines) {
-                  const trimmed = line.trim();
-                  if (!trimmed.startsWith('data:')) continue;
-                  const payloadStr = trimmed.slice(5).trim();
-                  if (!payloadStr || payloadStr === '[DONE]') continue;
-                  try {
-                    const pkt = JSON.parse(payloadStr);
-                    const cand = pkt?.candidates?.[0];
-                    collectSources(cand);
-                    (cand?.content?.parts || []).forEach(p => {
-                      if (!p.thought && p.text) assembled += p.text;
-                    });
-                  } catch {}
-                }
-              } else {
-                const parsed = JSON.parse(raw);
-                const packets = Array.isArray(parsed) ? parsed : [parsed];
-                packets.forEach(pkt => {
-                  const cand = pkt?.candidates?.[0];
-                  collectSources(cand);
-                  (cand?.content?.parts || []).forEach(p => {
-                    if (!p.thought && p.text) assembled += p.text;
-                  });
-                });
-              }
-              if (typeof onStatus === 'function') onStatus('');
-              fullText = assembled;
-              if (typeof onDelta === 'function') onDelta(fullText);
-              return { text: fullText, sources: Array.from(sourceMap.values()), aborted: Boolean(signal?.aborted) };
-            }
-
-            const reader = res.body.getReader();
-            const decoder = new TextDecoder('utf-8');
-            let buffer = '';
-
-            while (true) {
-              const { value, done } = await reader.read();
-              if (done) break;
-              buffer += decoder.decode(value, { stream: true });
-              const lines = buffer.split(/\r?\n/);
-              buffer = lines.pop() || '';
-
-              for (const line of lines) {
+          const contentType = (res.headers.get('content-type') || '').toLowerCase();
+          if (!res.body || !contentType.includes('text/event-stream')) {
+            const raw = await res.text();
+            clearTimeout(watchdog);
+            if (raw.trimStart().startsWith('data:')) {
+              for (const line of raw.split(/\r?\n/)) {
                 const trimmed = line.trim();
                 if (!trimmed.startsWith('data:')) continue;
                 const payloadStr = trimmed.slice(5).trim();
                 if (!payloadStr || payloadStr === '[DONE]') continue;
                 try {
                   const pkt = JSON.parse(payloadStr);
-                  const cand = pkt?.candidates?.[0];
-                  if (!cand) continue;
-                  collectSources(cand);
-                  const parts = cand?.content?.parts || [];
-                  for (const part of parts) {
-                    if (part.thought) continue;
-                    if (part.text) {
-                      if (!sawAnswerText) {
-                        sawAnswerText = true;
-                        clearTimeout(watchdog);
-                        if (typeof onStatus === 'function') onStatus('');
-                      }
-                      fullText += part.text;
-                      if (typeof onDelta === 'function') onDelta(fullText);
-                    }
-                  }
+                  if (pkt?.model) resolvedModel = pkt.model;
+                  const delta = pkt?.choices?.[0]?.delta?.content || pkt?.choices?.[0]?.message?.content || '';
+                  if (delta) fullText += delta;
                 } catch {}
               }
+            } else {
+              try {
+                const parsed = JSON.parse(raw);
+                if (parsed?.model) resolvedModel = parsed.model;
+                fullText = parsed?.choices?.[0]?.message?.content || '';
+              } catch {
+                fullText = raw;
+              }
             }
-
             if (typeof onStatus === 'function') onStatus('');
-            return { text: fullText, sources: Array.from(sourceMap.values()), aborted: false };
-          } catch (err) {
-            if (signal?.aborted) {
-              return { text: fullText, sources: Array.from(sourceMap.values()), aborted: true };
-            }
-            if (timedOut) {
-              lastErr = new Error('Timed out waiting for response');
-              break;
-            }
-            lastErr = err;
-            if (lvl !== null && err.status === 400 && /thinking|minimal|level/i.test(err.message || '')) {
-              continue;
-            }
-            const retryNext = err.status === 404 || err.status === 403 || err.status === 400 || err.status === 429 || err.status >= 500 || /model|thinking|not found|deprecated|permission|tier/i.test(err.message || '');
-            if (!retryNext) throw err;
-            break;
-          } finally {
-            clearTimeout(watchdog);
-            if (signal) signal.removeEventListener('abort', onParentAbort);
+            if (typeof onDelta === 'function') onDelta(stripAriusActionTags(fullText));
+            recordRouterTelemetry({ lane, model: resolvedModel, latencyMs: performance.now() - started, ok: true });
+            return { text: fullText, sources: [], aborted: Boolean(signal?.aborted), model: resolvedModel };
           }
+
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder('utf-8');
+          let buffer = '';
+
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split(/\r?\n/);
+            buffer = lines.pop() || '';
+
+            for (const line of lines) {
+              const trimmed = line.trim();
+              if (!trimmed.startsWith('data:')) continue;
+              const payloadStr = trimmed.slice(5).trim();
+              if (!payloadStr || payloadStr === '[DONE]') continue;
+              try {
+                const pkt = JSON.parse(payloadStr);
+                if (pkt?.model) resolvedModel = pkt.model;
+                const delta = pkt?.choices?.[0]?.delta?.content || '';
+                if (delta) {
+                  if (!sawAnswerText) {
+                    sawAnswerText = true;
+                    clearTimeout(watchdog);
+                    if (typeof onStatus === 'function') onStatus('');
+                  }
+                  fullText += delta;
+                  if (typeof onDelta === 'function') onDelta(stripAriusActionTags(fullText));
+                }
+              } catch {}
+            }
+          }
+
+          clearTimeout(watchdog);
+          if (typeof onStatus === 'function') onStatus('');
+          recordRouterTelemetry({ lane, model: resolvedModel, latencyMs: performance.now() - started, ok: true });
+          return { text: fullText, sources: [], aborted: false, model: resolvedModel };
+        } catch (err) {
+          clearTimeout(watchdog);
+          if (signal?.aborted) {
+            return { text: fullText, sources: [], aborted: true, model: resolvedModel };
+          }
+          if (sawAnswerText && fullText) {
+            recordRouterTelemetry({ lane, model: resolvedModel, latencyMs: performance.now() - started, ok: true });
+            return { text: fullText, sources: [], aborted: false, model: resolvedModel };
+          }
+          lastErr = timedOut ? new Error(`Timed out waiting for ${model}`) : err;
+          recordRouterTelemetry({ lane, model, latencyMs: performance.now() - started, ok: false, error: lastErr.message });
+          const retryNext = timedOut || err.name === 'AbortError' || err.status === 400 || err.status === 404 || err.status === 429 || err.status >= 500;
+          if (!retryNext) throw err;
+        } finally {
+          clearTimeout(watchdog);
+          if (signal) signal.removeEventListener('abort', onParentAbort);
         }
       }
-      throw lastErr || new Error('No response model available');
-    }
-
-    function ensurePuterLoaded() {
-      if (window.puter?.ai?.txt2img) return Promise.resolve(window.puter);
-      return new Promise((resolve, reject) => {
-        const existing = document.querySelector('script[src*="js.puter.com/v2"]');
-        if (existing) {
-          const onReady = () => window.puter?.ai?.txt2img
-            ? resolve(window.puter)
-            : reject(new Error('Puter.js loaded without image API.'));
-          existing.addEventListener('load', onReady, { once: true });
-          existing.addEventListener('error', () => reject(new Error('Could not load Puter.js — check network or ad-blocker.')), { once: true });
-          setTimeout(() => {
-            if (window.puter?.ai?.txt2img) resolve(window.puter);
-            else reject(new Error('Timed out loading Puter.js — check network or ad-blocker.'));
-          }, 8000);
-          return;
-        }
-        const s = document.createElement('script');
-        s.src = 'https://js.puter.com/v2/';
-        s.async = true;
-        s.onload = () => window.puter?.ai?.txt2img
-          ? resolve(window.puter)
-          : reject(new Error('Puter.js loaded without image API.'));
-        s.onerror = () => reject(new Error('Could not load Puter.js — check network or ad-blocker.'));
-        document.head.appendChild(s);
-      });
-    }
-
-    function parseAspectRatioObj(ratioStr) {
-      const m = String(ratioStr || '1:1').match(/^(\d+)\s*:\s*(\d+)$/);
-      const w = m ? Math.max(1, Math.min(32, parseInt(m[1], 10))) : 1;
-      const h = m ? Math.max(1, Math.min(32, parseInt(m[2], 10))) : 1;
-      return { w, h };
-    }
-
-    function formatPuterError(err) {
-      if (!err) return { msg: 'Image generation failed.', code: '', errorCode: '', fatal: false };
-      if (err.name === 'AbortError') return { msg: 'Aborted', code: 'aborted', errorCode: '', fatal: true, isAbort: true };
-      const code = String(err.code || err.error?.code || '').toLowerCase();
-      const errorCode = String(err.errorCode || err.error?.errorCode || '').toLowerCase();
-      const rawMsg = String(err.message || err.error?.message || (typeof err === 'string' ? err : '')).trim();
-      const combined = `${code} ${errorCode} ${rawMsg}`.toLowerCase();
-
-      if (code === 'prompt_required') {
-        return { msg: 'Enter an image description first.', code, errorCode, fatal: true };
-      }
-      if (errorCode === 'moderation_flagged' || /moderat|safety|content filter|refused/.test(combined)) {
-        return { msg: 'That prompt was declined by the safety filter. Try rephrasing it.', code, errorCode, fatal: true };
-      }
-      if (code === 'insufficient_funds' || /insufficient|balance|funds|402/.test(combined)) {
-        return { msg: 'Your Puter account needs credits to generate this image.', code, errorCode, fatal: true };
-      }
-      if (/popup|cancel|closed|denied|unauthorized|unauth|sign[- ]?in|401|access_denied/.test(combined)) {
-        return { msg: rawMsg || 'Puter sign-in popup was cancelled or blocked. Click "Sign in to Puter" and allow pop-ups.', code, errorCode, fatal: true };
-      }
-      return { msg: rawMsg || 'Puter.js image generation unavailable.', code, errorCode, fatal: false };
+      throw lastErr || new Error('No router model responded.');
     }
 
     function raceWithAbort(promise, signal) {
@@ -3342,84 +3632,46 @@
       });
     }
 
-    async function persistImageSrc(src) {
-      if (!src || /^data:image\//i.test(src)) return src;
-      try {
-        const res = await fetch(src);
-        if (!res.ok) return src;
-        const blob = await res.blob();
-        if (!blob.type.startsWith('image/')) return src;
-        return await readFileAsDataUrl(blob);
-      } catch {
-        // Temporary hosted URL fallback when CORS prevents client-side conversion
-        return src;
-      }
-    }
-
-    async function signInToPuter() {
-      try {
-        const puter = await ensurePuterLoaded();
-        if (!puter.auth?.signIn) {
-          showToast('Puter.js auth is unavailable in this environment.');
-          return false;
-        }
-        await puter.auth.signIn();
-        showToast('Signed in to Puter — ready to generate images');
-        return true;
-      } catch (err) {
-        const info = formatPuterError(err);
-        showToast(info.msg.slice(0, 96), 4000);
-        return false;
-      }
-    }
-
-    async function generateNanoBananaAsset(prompt, aspectRatio = '16:9', signal = null, refImages = []) {
+    async function generateNanoBananaAsset(prompt, aspectRatio = '1:1', signal = null, refImages = []) {
       const cleanPrompt = String(prompt || '').trim();
       if (!cleanPrompt) throw new Error('Enter an image description first.');
 
-      const puter = await ensurePuterLoaded();
-      const ratioObj = parseAspectRatioObj(aspectRatio);
-      const validRefs = (refImages || []).filter(img => img?.data && img?.mimeType);
+      const dimMap = {
+        '1:1':  { w: 1024, h: 1024 },
+        '16:9': { w: 1280, h: 720 },
+        '9:16': { w: 720,  h: 1280 },
+        '3:4':  { w: 768,  h: 1024 },
+        '4:3':  { w: 1024, h: 768 }
+      };
+      const dims = dimMap[aspectRatio] || dimMap['1:1'];
+      const preferred = String(state.imageModel || 'flux').trim();
+      const modelsToTry = Array.from(new Set([preferred, 'flux', 'turbo']));
+      const enhanceParam = state.imageEnhance !== false ? '&enhance=true' : '';
+      const seed = Math.floor(Math.random() * 1e9);
       let lastErr = null;
 
-      for (const spec of PUTER_IMAGE_MODELS) {
+      for (const m of modelsToTry) {
         if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+        const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(cleanPrompt)}?width=${dims.w}&height=${dims.h}&seed=${seed}&model=${encodeURIComponent(m)}&nologo=true${enhanceParam}`;
         try {
-          const options = {
-            provider: spec.provider,
-            model: spec.model,
-            ratio: ratioObj,
-            quality: spec.quality || '1K'
-          };
-          if (validRefs.length === 1) {
-            options.input_image = `data:${validRefs[0].mimeType};base64,${validRefs[0].data}`;
-            options.input_image_mime_type = validRefs[0].mimeType;
-          } else if (validRefs.length > 1) {
-            options.input_images = validRefs.map(img => `data:${img.mimeType};base64,${img.data}`);
-            options.input_image_mime_type = validRefs[0].mimeType;
-          }
-
-          const imgEl = await raceWithAbort(puter.ai.txt2img(cleanPrompt, options), signal);
-          const rawSrc = imgEl?.src || (typeof imgEl === 'string' ? imgEl : '');
-          if (!rawSrc) throw new Error('No image returned by Puter.js.');
-
-          const persistedUrl = await persistImageSrc(rawSrc);
+          const res = await fetch(url, { signal });
+          if (!res.ok) throw new Error(`Pollinations returned HTTP ${res.status}`);
+          const blob = await res.blob();
+          if (!blob || blob.size < 1024) throw new Error('Image response was empty.');
+          const dataUrl = await readFileAsDataUrl(blob);
           return {
             prompt: cleanPrompt,
             aspectRatio,
-            model: spec.model,
+            model: `pollinations-${m}`,
             caption: '',
-            url: persistedUrl
+            url: dataUrl
           };
         } catch (err) {
-          const info = formatPuterError(err);
-          if (info.isAbort) throw new DOMException('Aborted', 'AbortError');
-          const wrapped = new Error(info.msg);
-          if (info.fatal) throw wrapped;
-          lastErr = wrapped;
+          if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+          lastErr = err;
         }
       }
-      throw lastErr || new Error('Visual generation unavailable via Puter.js right now.');
+      throw lastErr || new Error('Free image generation is temporarily busy — please retry.');
     }
 
     async function hydrateLidarAssets(rawText, { signal = null, onStatus = null, loaderHost = null, setWidgetRef = null } = {}) {
@@ -3549,11 +3801,10 @@
                   ${msg.text ? `<div class="prose-arius text-[13.5px] px-1">${renderMessageMarkdown(msg.text, [], 'echo', `chat_m${msgIdx}`)}</div>` : ''}
                 </div>` : (!msg.streaming && msg.error ? `
                 <div class="glass-tile rounded-2xl p-3.5 max-w-[480px] flex flex-col gap-2.5">
-                  <div class="text-[13px] text-[var(--ink)]">Nano Banana 3 couldn't generate this image.</div>
+                  <div class="text-[13px] text-[var(--ink)]">Image engine couldn't generate this frame.</div>
                   <div class="text-[11.5px] text-[var(--ink-muted)] leading-relaxed">${esc(msg.error)}</div>
                   <div class="flex items-center gap-2 pt-0.5 flex-wrap">
-                    <button type="button" class="regen-chat-img px-3.5 py-1.5 rounded-full bg-[var(--ink)] text-[var(--bg)] text-[11.5px] font-medium cursor-pointer hover:opacity-85">Retry with Nano Banana 3</button>
-                    <button type="button" class="puter-signin-btn glass-chip px-3.5 py-1.5 rounded-full text-[11.5px] cursor-pointer">Sign in to Puter</button>
+                    <button type="button" class="regen-chat-img px-3.5 py-1.5 rounded-full bg-[var(--ink)] text-[var(--bg)] text-[11.5px] font-medium cursor-pointer hover:opacity-85">Retry generation</button>
                   </div>
                 </div>` : (!msg.streaming && msg.text ? `<div class="prose-arius text-[13.5px]">${renderMessageMarkdown(msg.text, [], 'echo', `chat_m${msgIdx}`)}</div>` : ''))}`;
 
@@ -3584,9 +3835,6 @@
             });
             row.querySelectorAll('.open-img-lib').forEach(btn => {
               btn.addEventListener('click', () => openApp('images'));
-            });
-            row.querySelectorAll('.puter-signin-btn').forEach(btn => {
-              btn.addEventListener('click', () => signInToPuter());
             });
           } else {
             const renderedBody = msg.text
@@ -3700,7 +3948,7 @@
         if (err.name === 'AbortError') {
           assistantMsg.text = '*Stopped.*';
         } else {
-          assistantMsg.error = err.message || 'Image generation failed via Puter.js.';
+          assistantMsg.error = err.message || 'Free image generation failed. Please try again.';
         }
       } finally {
         if (activeChatAssetWidget) {
@@ -3852,14 +4100,7 @@
           return { role: m.role === 'user' ? 'user' : 'model', parts };
         });
 
-        let sys = 'You are arius, a minimalist, calm, and deeply capable personal AI workspace assistant. Give crisp, well-structured answers.';
-        if (mode === 'echo') {
-          sys += ' Respond immediately, swiftly, and clearly with clean formatting.';
-        } else if (mode === 'sonar') {
-          sys += ' You are running fast deep web research with live web search. Cross-check facts carefully, synthesize concise authoritative summaries, and include inline numbered citations where applicable.';
-        } else if (mode === 'lidar') {
-          sys += ' You are an expert software and UI engineer with built-in visual asset generation. Only write HTML/CSS/JS code when the user explicitly asks to build a webpage, app, game, UI, or code—and when you do, output a single complete self-contained HTML file inside a fenced html code block. Whenever the UI genuinely benefits from bespoke illustrations, hero backgrounds, icons, or textures, place up to 3 image placeholders directly inside HTML img src or CSS url() using the exact format {{ASSET:concise visual description|16:9}} (supported ratios: 1:1, 16:9, 3:4, 4:3); arius will automatically generate those images and embed them before live preview.';
-        }
+        const sys = buildAriusSystemPrompt(mode);
 
         const res = await streamGemini({
           lane: mode,
@@ -3885,7 +4126,11 @@
           }
         });
 
-        assistantMsg.text = res.text || (res.aborted ? '*Stopped.*' : 'No response returned.');
+        const rawReplyText = res.text || (res.aborted ? '*Stopped.*' : 'No response returned.');
+        if (!res.aborted && rawReplyText) {
+          executeAriusActionTags(rawReplyText);
+        }
+        assistantMsg.text = stripAriusActionTags(rawReplyText) || (res.aborted ? '*Stopped.*' : 'Done.');
         assistantMsg.sources = res.sources || [];
 
         if (mode === 'lidar' && !res.aborted && assistantMsg.text.includes('{{ASSET:')) {
@@ -4011,7 +4256,7 @@
     let voiceRec = null;
 
     function drawVoiceOrb() {
-      const c = document.getElementById('voice-orb-canvas');
+      const c = document.getElementById('voice-orb-canvas') || pipOrbWindow?.document?.getElementById('voice-orb-canvas');
       if (!c) return;
       const ctx = c.getContext('2d');
       const w = c.width, h = c.height;
@@ -4055,31 +4300,277 @@
       ov.classList.remove('hidden');
       ov.classList.add('flex');
       orbMode = 'idle';
-      document.getElementById('voice-status').textContent = 'Tap Start listening to talk';
-      document.getElementById('voice-transcript').textContent = '';
+      setVoiceUiText('Tap Start listening to talk', '');
+      syncVoiceControlButtons();
       if (orbRaf) cancelAnimationFrame(orbRaf);
       drawVoiceOrb();
+    }
+
+    let pipOrbWindow = null;
+    let wakeRec = null;
+    let wakeActive = false;
+    let voiceHistory = [];
+
+    function syncVoiceControlButtons() {
+      const j = getJarvisState();
+      const wakeBtn = document.getElementById('voice-wake-btn');
+      const loopBtn = document.getElementById('voice-loop-btn');
+      const floatBtn = document.getElementById('voice-float-orb');
+      if (wakeBtn) {
+        wakeBtn.textContent = j.wakeWordEnabled ? 'Wake: On' : 'Wake: Off';
+        wakeBtn.classList.toggle('jarvis-chip-active', Boolean(j.wakeWordEnabled));
+      }
+      if (loopBtn) {
+        loopBtn.textContent = j.continuousVoice ? 'Loop: On' : 'Loop: Off';
+        loopBtn.classList.toggle('jarvis-chip-active', Boolean(j.continuousVoice));
+      }
+      if (floatBtn) {
+        const isPopped = Boolean(pipOrbWindow && !pipOrbWindow.closed);
+        floatBtn.textContent = isPopped ? 'Dock Orb' : 'Float Orb';
+        floatBtn.classList.toggle('jarvis-chip-active', isPopped);
+      }
+    }
+
+    function setVoiceUiText(statusText, transcriptText = null) {
+      const findInDocs = (id) => document.getElementById(id) || pipOrbWindow?.document?.getElementById(id) || null;
+      const stEl = findInDocs('voice-status');
+      const trEl = findInDocs('voice-transcript');
+      if (stEl && statusText !== null) stEl.textContent = statusText;
+      if (trEl && transcriptText !== null) trEl.textContent = transcriptText;
+    }
+
+    function startWakeWordListener() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        showToast('Wake word requires Chrome or Edge speech recognition');
+        getJarvisState().wakeWordEnabled = false;
+        saveState();
+        syncVoiceControlButtons();
+        return;
+      }
+      if (wakeRec) { try { wakeRec.stop(); } catch {} wakeRec = null; }
+      const j = getJarvisState();
+      const targetPhrase = String(j.wakePhrase || 'hey arius').toLowerCase().trim();
+      wakeRec = new SR();
+      wakeRec.lang = state.voiceLang || 'en-US';
+      wakeRec.continuous = true;
+      wakeRec.interimResults = true;
+      wakeActive = true;
+
+      wakeRec.onresult = (e) => {
+        if (!getJarvisState().wakeWordEnabled) return;
+        const latest = e.results[e.results.length - 1];
+        const spoken = String(latest?.[0]?.transcript || '').toLowerCase().trim();
+        if (spoken && spoken.includes(targetPhrase)) {
+          try { wakeRec.stop(); } catch {}
+          showToast(`Wake phrase detected: "${targetPhrase}"`);
+          openVoiceOverlay();
+          setTimeout(() => startVoiceTurn(), 240);
+        }
+      };
+
+      wakeRec.onend = () => {
+        if (getJarvisState().wakeWordEnabled && orbMode === 'idle') {
+          setTimeout(() => {
+            if (getJarvisState().wakeWordEnabled && orbMode === 'idle') {
+              try { wakeRec?.start(); } catch {}
+            }
+          }, 600);
+        } else {
+          wakeActive = false;
+        }
+      };
+
+      wakeRec.onerror = () => {
+        wakeActive = false;
+      };
+
+      try {
+        wakeRec.start();
+        showToast(`Listening for "${targetPhrase}"`);
+      } catch {}
+      syncVoiceControlButtons();
+      refreshOpenJarvisWindow();
+    }
+
+    function stopWakeWordListener() {
+      wakeActive = false;
+      if (wakeRec) {
+        try { wakeRec.onend = null; wakeRec.stop(); } catch {}
+        wakeRec = null;
+      }
+      syncVoiceControlButtons();
+      refreshOpenJarvisWindow();
+    }
+
+    function toggleWakeWord(forceVal = null) {
+      const j = getJarvisState();
+      j.wakeWordEnabled = forceVal === null ? !j.wakeWordEnabled : Boolean(forceVal);
+      saveState();
+      if (j.wakeWordEnabled) startWakeWordListener();
+      else stopWakeWordListener();
+    }
+
+    async function toggleFloatingPipOrb() {
+      if (pipOrbWindow && !pipOrbWindow.closed) {
+        pipOrbWindow.close();
+        pipOrbWindow = null;
+        syncVoiceControlButtons();
+        return;
+      }
+      if (!('documentPictureInPicture' in window)) {
+        showToast('Floating Orb requires desktop Chrome or Edge 116+');
+        return;
+      }
+      const ov = document.getElementById('voice-overlay');
+      if (ov && ov.classList.contains('hidden')) {
+        openVoiceOverlay();
+      }
+      const homeSlot = document.querySelector('#voice-overlay .my-auto');
+      const canvas = document.getElementById('voice-orb-canvas');
+      const statusEl = document.getElementById('voice-status');
+      const transcriptEl = document.getElementById('voice-transcript');
+      if (!homeSlot || !canvas || !statusEl || !transcriptEl) return;
+
+      try {
+        pipOrbWindow = await window.documentPictureInPicture.requestWindow({ width: 276, height: 344 });
+      } catch (err) {
+        showToast('Could not pop out Floating Orb: ' + (err.message || 'Blocked'));
+        return;
+      }
+
+      const pdoc = pipOrbWindow.document;
+      pdoc.title = 'arius · Orb';
+      const dark = state.theme === 'dark';
+      const style = pdoc.createElement('style');
+      style.textContent = `
+        * { box-sizing: border-box; font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; }
+        body {
+          margin: 0; height: 100vh; width: 100vw;
+          display: flex; flex-direction: column; align-items: center; justify-content: center;
+          gap: 10px; padding: 14px; overflow: hidden; user-select: none;
+          background: ${dark
+            ? 'radial-gradient(circle at 30% 20%, #1c2235 0%, #0b0b0e 72%)'
+            : 'radial-gradient(circle at 30% 20%, #f5f8ff 0%, #dce4f4 76%)'};
+          color: ${dark ? '#F5F5F7' : '#111113'};
+        }
+        .pip-badge {
+          font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase;
+          opacity: 0.58; font-weight: 600;
+        }
+        canvas { width: 156px !important; height: 156px !important; cursor: pointer; }
+        #voice-status { font-size: 12px; opacity: 0.72; text-align: center; }
+        #voice-transcript {
+          font-size: 12.5px; line-height: 1.38; text-align: center;
+          max-height: 58px; overflow-y: auto; padding: 0 6px; user-select: text;
+        }
+        .pip-bar { display: flex; align-items: center; gap: 7px; margin-top: 2px; }
+        .pip-btn {
+          border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 500;
+          cursor: pointer; border: 1px solid ${dark ? 'rgba(255,255,255,0.18)' : 'rgba(15,23,42,0.14)'};
+          background: ${dark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.72)'};
+          color: inherit; transition: opacity 150ms ease, transform 120ms ease;
+        }
+        .pip-btn:active { transform: scale(0.96); }
+        .pip-btn-primary {
+          background: ${dark ? '#F5F5F7' : '#111113'};
+          color: ${dark ? '#0B0B0E' : '#FFFFFF'};
+          border-color: transparent;
+        }
+      `;
+      pdoc.head.appendChild(style);
+
+      const badge = pdoc.createElement('div');
+      badge.className = 'pip-badge';
+      badge.textContent = 'arius · live orb';
+
+      const bar = pdoc.createElement('div');
+      bar.className = 'pip-bar';
+
+      const speakBtn = pdoc.createElement('button');
+      speakBtn.type = 'button';
+      speakBtn.className = 'pip-btn pip-btn-primary';
+      speakBtn.textContent = 'Speak';
+      speakBtn.addEventListener('click', () => startVoiceTurn());
+
+      const loopBtn = pdoc.createElement('button');
+      loopBtn.type = 'button';
+      loopBtn.className = 'pip-btn';
+      const syncPipLoop = () => {
+        loopBtn.textContent = getJarvisState().continuousVoice ? 'Loop: On' : 'Loop: Off';
+      };
+      syncPipLoop();
+      loopBtn.addEventListener('click', () => {
+        const j = getJarvisState();
+        j.continuousVoice = !j.continuousVoice;
+        saveState();
+        syncPipLoop();
+        syncVoiceControlButtons();
+      });
+
+      const muteBtn = pdoc.createElement('button');
+      muteBtn.type = 'button';
+      muteBtn.className = 'pip-btn';
+      muteBtn.textContent = 'Mute';
+      muteBtn.addEventListener('click', () => {
+        if (window.speechSynthesis) speechSynthesis.cancel();
+        orbMode = 'idle';
+        setVoiceUiText('Muted — click Speak to talk');
+      });
+
+      canvas.onclick = () => startVoiceTurn();
+      bar.append(speakBtn, loopBtn, muteBtn);
+      pdoc.body.append(badge, canvas, statusEl, transcriptEl, bar);
+
+      // Keep canvas animation alive even while overlay is closed in main tab
+      if (!orbRaf) drawVoiceOrb();
+      syncVoiceControlButtons();
+
+      pipOrbWindow.addEventListener('pagehide', () => {
+        canvas.onclick = null;
+        homeSlot.append(canvas, statusEl, transcriptEl);
+        pipOrbWindow = null;
+        syncVoiceControlButtons();
+        const overlayEl = document.getElementById('voice-overlay');
+        if (overlayEl && overlayEl.classList.contains('hidden') && orbRaf) {
+          cancelAnimationFrame(orbRaf);
+          orbRaf = null;
+        }
+      }, { once: true });
     }
 
     function closeVoiceOverlay() {
       const ov = document.getElementById('voice-overlay');
       ov.classList.add('hidden');
       ov.classList.remove('flex');
-      if (orbRaf) { cancelAnimationFrame(orbRaf); orbRaf = null; }
-      if (voiceRec) { try { voiceRec.stop(); } catch {} }
-      if (window.speechSynthesis) speechSynthesis.cancel();
+      const pipAlive = Boolean(pipOrbWindow && !pipOrbWindow.closed);
+      if (!pipAlive) {
+        if (orbRaf) { cancelAnimationFrame(orbRaf); orbRaf = null; }
+        if (voiceRec) { try { voiceRec.stop(); } catch {} }
+        if (window.speechSynthesis) speechSynthesis.cancel();
+      }
     }
 
     function speakText(text, lang) {
       if (!window.speechSynthesis) return;
       speechSynthesis.cancel();
+      const j = getJarvisState();
       const u = new SpeechSynthesisUtterance(text);
       u.lang = lang || state.voiceLang || 'en-US';
+      u.rate = Number.isFinite(Number(j.voiceRate)) ? Math.max(0.6, Math.min(1.6, Number(j.voiceRate))) : 1.04;
+      u.pitch = Number.isFinite(Number(j.voicePitch)) ? Math.max(0.6, Math.min(1.5, Number(j.voicePitch))) : 1.0;
       orbMode = 'speaking';
-      document.getElementById('voice-status').textContent = 'Speaking...';
+      setVoiceUiText('Speaking...');
       u.onend = () => {
         orbMode = 'idle';
-        document.getElementById('voice-status').textContent = 'Tap Start listening to reply';
+        const isOpen = !document.getElementById('voice-overlay')?.classList.contains('hidden') || Boolean(pipOrbWindow && !pipOrbWindow.closed);
+        if (getJarvisState().continuousVoice && isOpen) {
+          setVoiceUiText('Listening again...');
+          setTimeout(() => startVoiceTurn(), 260);
+        } else {
+          setVoiceUiText('Tap Speak to reply');
+          if (getJarvisState().wakeWordEnabled) startWakeWordListener();
+        }
       };
       u.onerror = () => { orbMode = 'idle'; };
       speechSynthesis.speak(u);
@@ -4089,33 +4580,40 @@
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) { showToast('Speech recognition unavailable in this browser'); return; }
       if (window.speechSynthesis) speechSynthesis.cancel();
+      if (wakeRec) { try { wakeRec.stop(); } catch {} }
       voiceRec = new SR();
       voiceRec.lang = state.voiceLang || 'en-US';
       voiceRec.interimResults = false;
       orbMode = 'listening';
-      document.getElementById('voice-status').textContent = 'Listening...';
+      setVoiceUiText('Listening...');
       voiceRec.onresult = async (e) => {
         const transcript = e.results[0]?.[0]?.transcript || '';
-        document.getElementById('voice-transcript').textContent = transcript;
-        document.getElementById('voice-status').textContent = 'Thinking...';
+        setVoiceUiText('Thinking...', transcript);
         orbMode = 'idle';
         try {
           const langLabel = VOICE_LANGUAGES.find(l => l.code === state.voiceLang)?.label || state.voiceLang;
+          voiceHistory.push({ role: 'user', parts: [{ text: transcript }] });
+          if (voiceHistory.length > 12) voiceHistory = voiceHistory.slice(-12);
+
           const res = await callGemini({
             lane: 'echo',
-            contents: [{ role: 'user', parts: [{ text: transcript }] }],
-            systemText: `You are arius in live voice conversation. Reply immediately and concisely (1–3 sentences) in ${langLabel}.`
+            contents: voiceHistory,
+            systemText: buildAriusSystemPrompt('echo', { isVoice: true, langLabel })
           });
-          const reply = res?.candidates?.[0]?.content?.parts?.[0]?.text || 'I heard you.';
-          document.getElementById('voice-transcript').textContent = reply;
-          speakText(reply, state.voiceLang);
-        } catch {
-          document.getElementById('voice-status').textContent = 'Voice AI unavailable (add API key in Settings)';
+          const rawReply = res?.candidates?.[0]?.content?.parts?.[0]?.text || 'I heard you.';
+          executeAriusActionTags(rawReply);
+          const cleanReply = stripAriusActionTags(rawReply) || 'Done.';
+          voiceHistory.push({ role: 'model', parts: [{ text: cleanReply }] });
+          setVoiceUiText('Speaking...', cleanReply);
+          speakText(cleanReply, state.voiceLang);
+        } catch (err) {
+          setVoiceUiText('Voice AI unavailable — configure AI Router in Settings');
+          showToast(err.message || 'Router error', 3400);
         }
       };
       voiceRec.onerror = () => {
         orbMode = 'idle';
-        document.getElementById('voice-status').textContent = 'Could not hear clearly — try again';
+        setVoiceUiText('Could not hear clearly — try again');
       };
       voiceRec.start();
     }
@@ -4223,7 +4721,7 @@
     function renderDock() {
       const box = document.getElementById('dock-items');
       if (!box) return;
-      const appIds = ['images', 'tasks', 'study', 'terms', 'settings'];
+      const appIds = ['jarvis', 'images', 'tasks', 'study', 'terms', 'settings'];
       box.innerHTML = `
         <button type="button" id="dock-search-btn" class="relative w-10 h-10 rounded-full hover:bg-[var(--surface-soft)] inline-flex flex-col items-center justify-center transition-colors cursor-pointer" title="Search chats" aria-label="Search chats">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -4437,7 +4935,8 @@
        11. MINI-APP RENDERERS (Images, Tasks, Guided Learning, Terms, Settings)
        ========================================================================= */
     function renderAppBody(winAppId, body) {
-      if (winAppId === 'images') renderImagesApp(body);
+      if (winAppId === 'jarvis') renderJarvisApp(body);
+      else if (winAppId === 'images') renderImagesApp(body);
       else if (winAppId === 'tasks') renderTasksApp(body);
       else if (winAppId === 'study') renderGuidedLearningApp(body);
       else if (winAppId === 'terms') renderTermsApp(body);
@@ -4452,9 +4951,14 @@
             <input id="app-img-prompt" type="text" placeholder="Describe an image to create..." class="glass-input flex-1 px-3.5 py-2 rounded-full text-[13px] outline-none" />
             <button id="app-img-go" type="button" class="px-4 py-2 rounded-full bg-[var(--ink)] text-[var(--bg)] text-[12.5px] font-medium hover:opacity-85 cursor-pointer shrink-0">Generate</button>
           </div>
-          <div class="flex items-center gap-1.5">
-            <span class="text-[11px] text-[var(--ink-muted)] mr-1">Ratio</span>
-            ${['1:1', '16:9', '3:4', '4:3'].map(r => `<button type="button" data-ratio="${r}" class="img-ratio-btn px-2.5 py-1 rounded-full text-[11.5px] cursor-pointer ${state.aspectRatio === r ? 'bg-[var(--ink)] text-[var(--bg)] border border-[var(--ink)]' : 'glass-chip'}">${r}</button>`).join('')}
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[11px] text-[var(--ink-muted)] mr-0.5">Ratio</span>
+              ${['1:1', '16:9', '9:16', '3:4', '4:3'].map(r => `<button type="button" data-ratio="${r}" class="img-ratio-btn px-2.5 py-1 rounded-full text-[11.5px] cursor-pointer ${state.aspectRatio === r ? 'bg-[var(--ink)] text-[var(--bg)] border border-[var(--ink)]' : 'glass-chip'}">${r}</button>`).join('')}
+            </div>
+            <select id="app-img-model" class="glass-input px-2.5 py-1 rounded-full text-[11.5px] outline-none cursor-pointer">
+              ${POLLINATIONS_IMAGE_MODELS.map(m => `<option value="${m.id}" ${(state.imageModel || 'flux') === m.id ? 'selected' : ''}>${esc(m.label)}</option>`).join('')}
+            </select>
           </div>
           <div id="app-img-loading" class="hidden"></div>
           <div id="app-img-grid" class="grid grid-cols-2 gap-2.5"></div>
@@ -4540,6 +5044,11 @@
           go.disabled = false;
         }
       };
+      body.querySelector('#app-img-model')?.addEventListener('change', (e) => {
+        state.imageModel = e.target.value;
+        saveState();
+        showToast('Image model -> ' + e.target.value);
+      });
       body.querySelector('#app-img-go').addEventListener('click', doGen);
       body.querySelector('#app-img-prompt').addEventListener('keydown', (e) => { if (e.key === 'Enter') doGen(); });
     }
@@ -5213,8 +5722,403 @@
       win.document.close();
     }
 
+    /* ---- 11E-0. JARVIS COMMAND CENTER (HUD, Memory Bank, Macros, Persona & Voice) ---- */
+    let activeJarvisTab = 'hud';
+
+    function refreshOpenJarvisWindow() {
+      const body = document.querySelector('#win-jarvis .win-body');
+      if (body && activeJarvisTab === 'hud') {
+        renderJarvisApp(body);
+      }
+    }
+
+    function runJarvisMacro(macro) {
+      if (!macro || !macro.prompt) return;
+      if (macro.lane && MODE_META[macro.lane]) {
+        setMode(macro.lane);
+      }
+      const inp = document.getElementById('chat-input');
+      if (inp) {
+        inp.value = macro.prompt;
+        autoGrowTextarea(inp);
+        sendChatMessage();
+        showToast(`Running macro: ${macro.title}`);
+      }
+    }
+
+    function exportWorkspaceBackup(includeKey = false) {
+      const snapshot = structuredClone(state);
+      if (!includeKey) {
+        snapshot.routerApiKey = '';
+        snapshot.apiKey = '';
+      }
+      const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `arius-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(includeKey ? 'Backup exported (with API key)' : 'Backup exported (API keys redacted)');
+    }
+
+    function importWorkspaceBackup(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || '{}'));
+          if (!parsed || typeof parsed !== 'object') throw new Error('Invalid JSON');
+          const preservedRouterKey = state.routerApiKey;
+          state = {
+            ...structuredClone(DEFAULT_STATE),
+            ...parsed,
+            routerApiKey: parsed.routerApiKey || preservedRouterKey || '',
+            userProfile: { ...DEFAULT_STATE.userProfile, ...(parsed.userProfile || {}) },
+            guidedLearning: { ...DEFAULT_STATE.guidedLearning, ...(parsed.guidedLearning || {}) },
+            routerLaneModels: { ...DEFAULT_STATE.routerLaneModels, ...(parsed.routerLaneModels || {}) },
+            jarvis: {
+              ...structuredClone(DEFAULT_STATE.jarvis),
+              ...(parsed.jarvis || {}),
+              memories: Array.isArray(parsed.jarvis?.memories) ? parsed.jarvis.memories : [],
+              macros: Array.isArray(parsed.jarvis?.macros) && parsed.jarvis.macros.length
+                ? parsed.jarvis.macros
+                : DEFAULT_JARVIS_MACROS.map(m => ({ ...m })),
+              telemetry: {
+                ...structuredClone(DEFAULT_STATE.jarvis.telemetry),
+                ...(parsed.jarvis?.telemetry || {})
+              }
+            }
+          };
+          saveState();
+          applyTheme(state.theme || 'light');
+          setMode(state.mode || state.defaultMode || 'echo');
+          renderMainView();
+          renderDock();
+          showToast('Workspace restored from backup');
+          const setBody = document.querySelector('#win-settings .win-body');
+          if (setBody) renderSettingsApp(setBody);
+          const jBody = document.querySelector('#win-jarvis .win-body');
+          if (jBody) renderJarvisApp(jBody);
+        } catch (err) {
+          showToast('Import failed: ' + (err.message || 'Invalid backup file'), 3600);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function renderJarvisApp(body) {
+      const j = getJarvisState();
+      const cfg = getRouterConfig(state.mode || 'echo');
+      const tel = j.telemetry || {};
+      const openTaskCount = (state.tasks || []).filter(t => !t.done).length;
+      const activeMemCount = (j.memories || []).filter(m => m.enabled !== false).length;
+      const routerReady = Boolean(cfg.apiKey || cfg.isLocal);
+
+      const tabs = [
+        { id: 'hud', label: 'HUD' },
+        { id: 'memory', label: `Memory (${activeMemCount})` },
+        { id: 'macros', label: `Macros (${(j.macros || []).length})` },
+        { id: 'persona', label: 'Persona & Voice' }
+      ];
+
+      let contentHtml = '';
+
+      if (activeJarvisTab === 'hud') {
+        const logs = (tel.log || []).slice(0, 8);
+        contentHtml = `
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div class="jarvis-kpi-card">
+              <div class="text-[10.5px] text-[var(--ink-muted)] flex items-center gap-1.5">
+                <span class="jarvis-status-dot ${routerReady ? 'is-ok' : 'is-warn'}"></span>
+                <span>Router</span>
+              </div>
+              <div class="text-[13px] font-semibold mt-1 truncate">${routerReady ? (cfg.isLocal ? 'Local Ready' : 'Connected') : 'Needs Key'}</div>
+              <div class="text-[10.5px] text-[var(--ink-muted)] truncate mt-0.5">${esc(cfg.primary)}</div>
+            </div>
+            <div class="jarvis-kpi-card">
+              <div class="text-[10.5px] text-[var(--ink-muted)]">Avg Latency</div>
+              <div class="text-[15px] font-semibold mt-1">${tel.avgLatencyMs ? tel.avgLatencyMs + ' ms' : '—'}</div>
+              <div class="text-[10.5px] text-[var(--ink-muted)] mt-0.5">${tel.totalRequests || 0} calls · ${tel.totalErrors || 0} err</div>
+            </div>
+            <div class="jarvis-kpi-card">
+              <div class="text-[10.5px] text-[var(--ink-muted)]">Persona</div>
+              <div class="text-[13.5px] font-semibold mt-1 truncate">${esc((JARVIS_PERSONAS[j.persona] || JARVIS_PERSONAS.balanced).label)}</div>
+              <div class="text-[10.5px] text-[var(--ink-muted)] mt-0.5">${j.autoActions ? 'Auto-Actions On' : 'Auto-Actions Off'}</div>
+            </div>
+            <div class="jarvis-kpi-card">
+              <div class="text-[10.5px] text-[var(--ink-muted)]">Workspace</div>
+              <div class="text-[15px] font-semibold mt-1">${openTaskCount} tasks</div>
+              <div class="text-[10.5px] text-[var(--ink-muted)] mt-0.5">${(state.chats || []).length} chats · ${activeMemCount} mem</div>
+            </div>
+          </div>
+
+          <div class="glass-tile p-3.5 rounded-2xl flex flex-col gap-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[12.5px] font-medium">Quick OS Controls</span>
+              <span class="text-[10.5px] text-[var(--ink-muted)]">Shortcuts: <span class="jarvis-kbd">Ctrl+Shift+O</span> Float Orb</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button id="j-act-float" type="button" class="glass-chip px-3 py-1.5 rounded-full text-[11.5px] font-medium cursor-pointer">${pipOrbWindow && !pipOrbWindow.closed ? 'Dock Floating Orb' : 'Launch Floating Orb'}</button>
+              <button id="j-act-wake" type="button" class="glass-chip px-3 py-1.5 rounded-full text-[11.5px] font-medium cursor-pointer ${j.wakeWordEnabled ? 'jarvis-chip-active' : ''}">${j.wakeWordEnabled ? 'Wake Word: Active' : 'Enable Wake Word'}</button>
+              <button id="j-act-ping" type="button" class="glass-chip px-3 py-1.5 rounded-full text-[11.5px] font-medium cursor-pointer">Ping Router</button>
+              <button id="j-act-settings" type="button" class="glass-chip px-3 py-1.5 rounded-full text-[11.5px] font-medium cursor-pointer">Router Settings</button>
+              <button id="j-act-theme" type="button" class="glass-chip px-3 py-1.5 rounded-full text-[11.5px] font-medium cursor-pointer">${state.theme === 'dark' ? 'Paper Light' : 'Studio Dark'}</button>
+              <button id="j-act-backup" type="button" class="glass-chip px-3 py-1.5 rounded-full text-[11.5px] font-medium cursor-pointer">Export Backup</button>
+            </div>
+            <div id="j-ping-out" class="text-[11px] text-[var(--ink-muted)] empty:hidden"></div>
+          </div>
+
+          <div class="glass-tile p-3.5 rounded-2xl flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[12.5px] font-medium">Recent Router Telemetry</span>
+              ${logs.length ? '<button id="j-clear-log" type="button" class="text-[11px] text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer">Clear</button>' : ''}
+            </div>
+            ${logs.length ? `
+              <div class="flex flex-col gap-1 max-h-[170px] overflow-y-auto pr-0.5">
+                ${logs.map(item => `
+                  <div class="flex items-center justify-between gap-2 text-[11px] px-2.5 py-1.5 rounded-xl bg-[var(--surface-soft)]">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="jarvis-status-dot ${item.ok ? 'is-ok' : 'is-warn'}"></span>
+                      <span class="font-mono text-[10.5px] uppercase text-[var(--ink-muted)] shrink-0">${esc(item.lane)}</span>
+                      <span class="truncate">${esc(item.model)}</span>
+                    </div>
+                    <span class="font-mono text-[10.5px] text-[var(--ink-muted)] shrink-0">${item.ok ? item.latencyMs + 'ms' : esc(item.error || 'err')}</span>
+                  </div>`).join('')}
+              </div>` : '<div class="text-[11.5px] text-[var(--ink-muted)] py-3 text-center">No router calls recorded yet. Send a message or click Ping Router.</div>'}
+          </div>`;
+      } else if (activeJarvisTab === 'memory') {
+        contentHtml = `
+          <div class="glass-tile p-3.5 rounded-2xl flex flex-col gap-2.5">
+            <div>
+              <div class="text-[13px] font-medium">Persistent Memory Bank</div>
+              <div class="text-[11.5px] text-[var(--ink-muted)]">Facts saved here are automatically injected into every chat and voice turn.</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="j-mem-inp" type="text" placeholder="e.g. I prefer TypeScript, minimalist UI, and IST timestamps..." class="glass-input flex-1 px-3.5 py-2 rounded-full text-[12.5px] outline-none" />
+              <button id="j-mem-add" type="button" class="px-4 py-2 rounded-full bg-[var(--ink)] text-[var(--bg)] text-[12px] font-medium hover:opacity-85 cursor-pointer shrink-0">Save</button>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            ${(j.memories || []).length ? j.memories.map(m => `
+              <div class="glass-tile px-3 py-2.5 rounded-2xl flex items-center justify-between gap-2.5">
+                <label class="flex items-start gap-2.5 min-w-0 flex-1 cursor-pointer">
+                  <input type="checkbox" data-mem-toggle="${esc(m.id)}" ${m.enabled !== false ? 'checked' : ''} class="mt-0.5 accent-[var(--ink)] cursor-pointer" />
+                  <span class="text-[12.5px] leading-snug ${m.enabled === false ? 'line-through text-[var(--ink-muted)]' : ''}">${esc(m.text)}</span>
+                </label>
+                <button type="button" data-mem-del="${esc(m.id)}" class="glass-chip w-7 h-7 rounded-full inline-flex items-center justify-center text-[14px] text-[var(--ink-muted)] hover:text-red-500 cursor-pointer shrink-0" aria-label="Delete memory">&times;</button>
+              </div>`).join('') : '<div class="glass-tile rounded-2xl py-8 text-center text-[12px] text-[var(--ink-muted)]">No saved memories yet. Add one above or tell arius "remember that..." in chat.</div>'}
+          </div>`;
+      } else if (activeJarvisTab === 'macros') {
+        contentHtml = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${(j.macros || []).map(mac => `
+              <div class="glass-tile p-3 rounded-2xl flex flex-col justify-between gap-2">
+                <div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[13px] font-medium truncate">${esc(mac.title)}</span>
+                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-[var(--surface-soft)] text-[var(--ink-muted)] lowercase shrink-0">${esc(mac.lane || 'echo')}</span>
+                  </div>
+                  <p class="text-[11.5px] text-[var(--ink-muted)] line-clamp-2 mt-1 leading-snug">${esc(mac.prompt)}</p>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-1">
+                  <button type="button" data-mac-run="${esc(mac.id)}" class="px-3 py-1 rounded-full bg-[var(--ink)] text-[var(--bg)] text-[11px] font-medium hover:opacity-85 cursor-pointer">Run macro</button>
+                  <button type="button" data-mac-del="${esc(mac.id)}" class="text-[11px] text-[var(--ink-muted)] hover:text-red-500 cursor-pointer">Delete</button>
+                </div>
+              </div>`).join('')}
+          </div>
+
+          <div class="glass-tile p-3.5 rounded-2xl flex flex-col gap-2">
+            <div class="text-[12.5px] font-medium">Create Custom Macro</div>
+            <div class="flex items-center gap-2">
+              <input id="j-mac-title" type="text" placeholder="Macro title (e.g. PR Reviewer)" class="glass-input flex-1 px-3 py-1.5 rounded-xl text-[12px] outline-none" />
+              <select id="j-mac-lane" class="glass-input px-2.5 py-1.5 rounded-xl text-[12px] outline-none cursor-pointer">
+                <option value="echo">echo</option>
+                <option value="sonar">sonar</option>
+                <option value="lidar">lidar</option>
+              </select>
+            </div>
+            <textarea id="j-mac-prompt" rows="2" placeholder="Prompt instructions executed when clicked..." class="glass-input w-full px-3 py-1.5 rounded-xl text-[12px] outline-none resize-none"></textarea>
+            <div class="flex justify-end">
+              <button id="j-mac-save" type="button" class="glass-chip px-3.5 py-1.5 rounded-full text-[12px] font-medium cursor-pointer">Add Macro</button>
+            </div>
+          </div>`;
+      } else if (activeJarvisTab === 'persona') {
+        contentHtml = `
+          <div class="glass-tile p-3.5 rounded-2xl flex flex-col gap-2.5">
+            <div class="text-[13px] font-medium">Active Persona</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              ${Object.entries(JARVIS_PERSONAS).map(([pid, p]) => `
+                <button type="button" data-persona-id="${pid}" class="j-persona-btn text-left p-2.5 rounded-xl border transition-all cursor-pointer ${j.persona === pid ? 'bg-[var(--ink)] text-[var(--bg)] border-[var(--ink)]' : 'glass-tile hover:bg-[var(--glass-tile-hover)]'}">
+                  <div class="text-[12.5px] font-medium">${esc(p.label)}</div>
+                  <div class="text-[11px] ${j.persona === pid ? 'opacity-80' : 'text-[var(--ink-muted)]'} mt-0.5 leading-snug">${esc(p.desc)}</div>
+                </button>`).join('')}
+            </div>
+          </div>
+
+          <div class="glass-tile p-3.5 rounded-2xl flex flex-col gap-2">
+            <label for="j-custom-sys" class="text-[12.5px] font-medium">Custom System Addendum</label>
+            <textarea id="j-custom-sys" rows="2" placeholder="Optional extra instructions appended to every prompt..." class="glass-input w-full px-3 py-1.5 rounded-xl text-[12px] outline-none resize-none">${esc(j.customSystemPrompt || '')}</textarea>
+            <div class="flex items-center justify-between gap-2 pt-1 flex-wrap">
+              <label class="inline-flex items-center gap-2 text-[12px] cursor-pointer">
+                <input id="j-auto-actions" type="checkbox" ${j.autoActions ? 'checked' : ''} class="accent-[var(--ink)] cursor-pointer" />
+                <span>Allow Autonomous OS Actions (tasks, memory, apps, theme)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="glass-tile p-3.5 rounded-2xl flex flex-col gap-2.5">
+            <div class="text-[12.5px] font-medium">Voice &amp; Wake Word Calibration</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="text-[11px] text-[var(--ink-muted)] flex justify-between"><span>Speech Rate</span><span id="j-rate-val">${Number(j.voiceRate || 1.04).toFixed(2)}x</span></label>
+                <input id="j-voice-rate" type="range" min="0.7" max="1.5" step="0.02" value="${Number(j.voiceRate || 1.04)}" class="w-full accent-[var(--ink)] mt-1" />
+              </div>
+              <div>
+                <label class="text-[11px] text-[var(--ink-muted)] flex justify-between"><span>Speech Pitch</span><span id="j-pitch-val">${Number(j.voicePitch || 1.0).toFixed(2)}</span></label>
+                <input id="j-voice-pitch" type="range" min="0.7" max="1.4" step="0.02" value="${Number(j.voicePitch || 1.0)}" class="w-full accent-[var(--ink)] mt-1" />
+              </div>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <input id="j-wake-phrase" type="text" value="${esc(j.wakePhrase || 'hey arius')}" placeholder="Wake phrase (e.g. hey arius)" class="glass-input flex-1 min-w-[160px] px-3 py-1.5 rounded-xl text-[12px] outline-none" />
+              <label class="inline-flex items-center gap-1.5 text-[12px] cursor-pointer">
+                <input id="j-cont-voice" type="checkbox" ${j.continuousVoice ? 'checked' : ''} class="accent-[var(--ink)] cursor-pointer" />
+                <span>Continuous Loop</span>
+              </label>
+              <button id="j-save-persona" type="button" class="px-3.5 py-1.5 rounded-full bg-[var(--ink)] text-[var(--bg)] text-[12px] font-medium hover:opacity-85 cursor-pointer">Save</button>
+            </div>
+          </div>`;
+      }
+
+      body.innerHTML = `
+        <div class="flex flex-col gap-3">
+          <div class="flex items-center gap-1.5 flex-wrap pb-0.5">
+            ${tabs.map(t => `<button type="button" data-jtab="${t.id}" data-active="${activeJarvisTab === t.id}" class="jarvis-tab-btn glass-chip px-3 py-1.5 rounded-full text-[12px] font-medium cursor-pointer">${esc(t.label)}</button>`).join('')}
+          </div>
+          ${contentHtml}
+        </div>`;
+
+      body.querySelectorAll('[data-jtab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeJarvisTab = btn.dataset.jtab;
+          renderJarvisApp(body);
+        });
+      });
+
+      // HUD tab bindings
+      body.querySelector('#j-act-float')?.addEventListener('click', () => toggleFloatingPipOrb());
+      body.querySelector('#j-act-wake')?.addEventListener('click', () => toggleWakeWord());
+      body.querySelector('#j-act-settings')?.addEventListener('click', () => openApp('settings'));
+      body.querySelector('#j-act-theme')?.addEventListener('click', () => {
+        applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+        renderJarvisApp(body);
+      });
+      body.querySelector('#j-act-backup')?.addEventListener('click', () => exportWorkspaceBackup(false));
+      body.querySelector('#j-clear-log')?.addEventListener('click', () => {
+        j.telemetry.log = [];
+        saveState();
+        renderJarvisApp(body);
+      });
+      body.querySelector('#j-act-ping')?.addEventListener('click', async () => {
+        const out = body.querySelector('#j-ping-out');
+        if (out) out.textContent = 'Pinging router...';
+        const res = await testRouterConnection();
+        if (out) {
+          out.textContent = res.ok
+            ? `Router online · ${res.model} responded in ${res.latencyMs}ms`
+            : `Router check failed: ${res.error}`;
+        }
+        saveState();
+      });
+
+      // Memory tab bindings
+      const addMem = () => {
+        const inp = body.querySelector('#j-mem-inp');
+        const txt = inp?.value.trim();
+        if (!txt) return;
+        j.memories.unshift({ id: 'mem_' + Date.now(), text: txt, enabled: true, createdAt: Date.now() });
+        saveState();
+        showToast('Saved to Memory Bank');
+        renderJarvisApp(body);
+      };
+      body.querySelector('#j-mem-add')?.addEventListener('click', addMem);
+      body.querySelector('#j-mem-inp')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') addMem(); });
+      body.querySelectorAll('[data-mem-toggle]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const item = j.memories.find(x => x.id === cb.dataset.memToggle);
+          if (item) { item.enabled = cb.checked; saveState(); renderJarvisApp(body); }
+        });
+      });
+      body.querySelectorAll('[data-mem-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          j.memories = j.memories.filter(x => x.id !== btn.dataset.memDel);
+          saveState();
+          renderJarvisApp(body);
+        });
+      });
+
+      // Macros tab bindings
+      body.querySelectorAll('[data-mac-run]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const mac = (j.macros || []).find(m => m.id === btn.dataset.macRun);
+          if (mac) runJarvisMacro(mac);
+        });
+      });
+      body.querySelectorAll('[data-mac-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          j.macros = (j.macros || []).filter(m => m.id !== btn.dataset.macDel);
+          saveState();
+          renderJarvisApp(body);
+        });
+      });
+      body.querySelector('#j-mac-save')?.addEventListener('click', () => {
+        const title = body.querySelector('#j-mac-title')?.value.trim();
+        const lane = body.querySelector('#j-mac-lane')?.value || 'echo';
+        const prompt = body.querySelector('#j-mac-prompt')?.value.trim();
+        if (!title || !prompt) { showToast('Enter a title and prompt for your macro'); return; }
+        j.macros.push({ id: 'mac_' + Date.now(), title, lane, prompt });
+        saveState();
+        showToast(`Macro "${title}" saved`);
+        renderJarvisApp(body);
+      });
+
+      // Persona & Voice tab bindings
+      body.querySelectorAll('.j-persona-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          j.persona = btn.dataset.personaId;
+          saveState();
+          showToast(`Persona -> ${(JARVIS_PERSONAS[j.persona] || JARVIS_PERSONAS.balanced).label}`);
+          renderJarvisApp(body);
+        });
+      });
+      body.querySelector('#j-voice-rate')?.addEventListener('input', (e) => {
+        const v = Number(e.target.value);
+        const lbl = body.querySelector('#j-rate-val');
+        if (lbl) lbl.textContent = v.toFixed(2) + 'x';
+      });
+      body.querySelector('#j-voice-pitch')?.addEventListener('input', (e) => {
+        const v = Number(e.target.value);
+        const lbl = body.querySelector('#j-pitch-val');
+        if (lbl) lbl.textContent = v.toFixed(2);
+      });
+      body.querySelector('#j-save-persona')?.addEventListener('click', () => {
+        j.customSystemPrompt = body.querySelector('#j-custom-sys')?.value.trim() || '';
+        j.autoActions = Boolean(body.querySelector('#j-auto-actions')?.checked);
+        j.voiceRate = Number(body.querySelector('#j-voice-rate')?.value || 1.04);
+        j.voicePitch = Number(body.querySelector('#j-voice-pitch')?.value || 1.0);
+        j.wakePhrase = body.querySelector('#j-wake-phrase')?.value.trim() || 'hey arius';
+        j.continuousVoice = Boolean(body.querySelector('#j-cont-voice')?.checked);
+        saveState();
+        syncVoiceControlButtons();
+        showToast('Persona & voice calibration saved');
+      });
+    }
+
     /* ---- 11E. SETTINGS ---- */
     function renderSettingsApp(body) {
+      const cfg = getRouterConfig('echo');
+      const fallbackText = (state.routerFallbackModels || []).join(', ');
       body.innerHTML = `
         <div class="flex flex-col gap-3.5">
           <div class="glass-tile p-3.5 rounded-2xl flex items-center justify-between gap-2">
@@ -5237,21 +6141,85 @@
             </select>
           </div>
 
-          <div class="glass-tile p-3.5 rounded-2xl flex flex-col gap-2">
-            <div class="flex items-center justify-between gap-2">
-              <label for="set-api-key" class="text-[13px] font-medium">Gemini API Key</label>
-              <button id="set-save-key" type="button" class="glass-chip px-3 py-1 rounded-full text-[11.5px] font-medium cursor-pointer shrink-0">Save key</button>
+          <div class="glass-tile p-3.5 rounded-2xl flex flex-col gap-2.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div>
+                <div class="text-[13px] font-medium">AI Router (OpenRouter / OmniRoute)</div>
+                <div class="text-[11px] text-[var(--ink-muted)]">Stored only in this browser · Never hardcoded in GitHub</div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button id="set-test-router" type="button" class="glass-chip px-3 py-1 rounded-full text-[11.5px] font-medium cursor-pointer">Test</button>
+                <button id="set-save-router" type="button" class="px-3.5 py-1 rounded-full bg-[var(--ink)] text-[var(--bg)] text-[11.5px] font-medium hover:opacity-85 cursor-pointer">Save router</button>
+              </div>
             </div>
-            <input id="set-api-key" type="password" value="${esc(state.apiKey || '')}" placeholder="AIza..." class="glass-input w-full px-3 py-1.5 rounded-xl text-[12px] outline-none" />
-            <div class="text-[11px] text-[var(--ink-muted)] leading-snug">Used for text chat, research &amp; tasks. Image generation runs via Puter.js with no API key required.</div>
+
+            <div class="flex items-center gap-1.5 flex-wrap">
+              ${ROUTER_PRESETS.map(p => `<button type="button" data-rpreset="${p.id}" class="set-rpreset glass-chip px-2.5 py-1 rounded-full text-[11px] cursor-pointer" title="${esc(p.desc)}">${esc(p.label)}</button>`).join('')}
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between">
+                <label for="set-router-key" class="text-[11px] text-[var(--ink-muted)]">Router API Key (blank allowed for localhost)</label>
+                <button id="set-toggle-key-vis" type="button" class="text-[10.5px] text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer">Show</button>
+              </div>
+              <input id="set-router-key" type="password" value="${esc(state.routerApiKey || '')}" placeholder="sk-or-v1-..." class="glass-input w-full px-3 py-1.5 rounded-xl text-[12px] font-mono outline-none" />
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <label for="set-router-url" class="text-[11px] text-[var(--ink-muted)]">Router Endpoint URL</label>
+              <input id="set-router-url" type="text" value="${esc(state.routerUrl || 'https://openrouter.ai/api/v1/chat/completions')}" placeholder="https://openrouter.ai/api/v1/chat/completions" class="glass-input w-full px-3 py-1.5 rounded-xl text-[12px] font-mono outline-none" />
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <label for="set-router-model" class="text-[11px] text-[var(--ink-muted)]">Primary Model</label>
+              <input id="set-router-model" type="text" value="${esc(state.routerModel || 'openrouter/free')}" placeholder="openrouter/free" class="glass-input w-full px-3 py-1.5 rounded-xl text-[12px] font-mono outline-none" />
+            </div>
+
+            <details class="rounded-xl bg-[var(--surface-soft)] px-3 py-2">
+              <summary class="text-[11.5px] font-medium cursor-pointer select-none">Advanced: Per-Lane Overrides, Fallbacks &amp; Temperature</summary>
+              <div class="flex flex-col gap-2 pt-2.5">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <div>
+                    <label class="text-[10.5px] text-[var(--ink-muted)]">echo model</label>
+                    <input id="set-lane-echo" type="text" value="${esc(state.routerLaneModels?.echo || '')}" placeholder="inherit primary" class="glass-input w-full px-2.5 py-1 rounded-lg text-[11px] font-mono outline-none mt-0.5" />
+                  </div>
+                  <div>
+                    <label class="text-[10.5px] text-[var(--ink-muted)]">sonar model</label>
+                    <input id="set-lane-sonar" type="text" value="${esc(state.routerLaneModels?.sonar || '')}" placeholder="inherit primary" class="glass-input w-full px-2.5 py-1 rounded-lg text-[11px] font-mono outline-none mt-0.5" />
+                  </div>
+                  <div>
+                    <label class="text-[10.5px] text-[var(--ink-muted)]">lidar model</label>
+                    <input id="set-lane-lidar" type="text" value="${esc(state.routerLaneModels?.lidar || '')}" placeholder="inherit primary" class="glass-input w-full px-2.5 py-1 rounded-lg text-[11px] font-mono outline-none mt-0.5" />
+                  </div>
+                </div>
+                <div>
+                  <label class="text-[10.5px] text-[var(--ink-muted)]">Fallback models (comma-separated, tried on 429/503)</label>
+                  <input id="set-router-fallbacks" type="text" value="${esc(fallbackText)}" class="glass-input w-full px-2.5 py-1 rounded-lg text-[11px] font-mono outline-none mt-0.5" />
+                </div>
+                <div>
+                  <label class="text-[10.5px] text-[var(--ink-muted)] flex justify-between"><span>Temperature</span><span id="set-temp-val">${Number(cfg.temperature).toFixed(2)}</span></label>
+                  <input id="set-router-temp" type="range" min="0" max="1.5" step="0.05" value="${Number(cfg.temperature)}" class="w-full accent-[var(--ink)] mt-0.5" />
+                </div>
+              </div>
+            </details>
+
+            <div id="set-router-test-msg" class="text-[11px] text-[var(--ink-muted)] empty:hidden"></div>
           </div>
 
-          <div class="glass-tile p-3.5 rounded-2xl flex items-center justify-between gap-2">
-            <div>
-              <div class="text-[13px] font-medium">Image Generation (Puter.js)</div>
-              <div id="set-puter-status" class="text-[11.5px] text-[var(--ink-muted)]">Nano Banana 3 · User-Pays (no key needed)</div>
+          <div class="glass-tile p-3.5 rounded-2xl flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="text-[13px] font-medium">Free Image Engine (Pollinations.ai)</div>
+                <div class="text-[11.5px] text-[var(--ink-muted)]">Zero credits, zero sign-in popups, automatic flux/turbo failover</div>
+              </div>
+              <select id="set-img-model" class="glass-input px-3 py-1.5 rounded-full text-[12px] outline-none cursor-pointer shrink-0">
+                ${POLLINATIONS_IMAGE_MODELS.map(m => `<option value="${m.id}" ${(state.imageModel || 'flux') === m.id ? 'selected' : ''}>${esc(m.label)}</option>`).join('')}
+              </select>
             </div>
-            <button id="set-puter-signin" type="button" class="glass-chip px-3.5 py-1.5 rounded-full text-[12px] font-medium cursor-pointer shrink-0">Sign in</button>
+            <label class="inline-flex items-center gap-2 text-[11.5px] text-[var(--ink-muted)] cursor-pointer">
+              <input id="set-img-enhance" type="checkbox" ${state.imageEnhance !== false ? 'checked' : ''} class="accent-[var(--ink)] cursor-pointer" />
+              <span>Enhance image prompts automatically</span>
+            </label>
           </div>
 
           <div class="glass-tile p-3.5 rounded-2xl flex flex-col gap-2">
@@ -5265,7 +6233,19 @@
             <textarea id="set-fb-json" rows="3" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}' class="glass-input w-full px-3 py-1.5 rounded-xl text-[11.5px] font-mono outline-none resize-none">${esc(state.firebaseConfigJson || '')}</textarea>
             <div class="flex items-center justify-between pt-1">
               <button id="set-export-auth" type="button" class="text-[11.5px] underline text-[var(--ink)] cursor-pointer">Export standalone auth.html</button>
-              <button id="set-save-cloud" type="button" class="px-3.5 py-1.5 rounded-full bg-[var(--ink)] text-[var(--bg)] text-[12px] font-medium hover:opacity-85 cursor-pointer">Save settings</button>
+              <button id="set-save-cloud" type="button" class="px-3.5 py-1.5 rounded-full bg-[var(--ink)] text-[var(--bg)] text-[12px] font-medium hover:opacity-85 cursor-pointer">Save cloud</button>
+            </div>
+          </div>
+
+          <div class="glass-tile p-3.5 rounded-2xl flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <div class="text-[13px] font-medium">Workspace Backup &amp; Portability</div>
+              <div class="text-[11.5px] text-[var(--ink-muted)]">Export chats, tasks, memories &amp; macros (API key redacted)</div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="set-backup-export" type="button" class="glass-chip px-3 py-1.5 rounded-full text-[11.5px] cursor-pointer">Export JSON</button>
+              <button id="set-backup-import" type="button" class="glass-chip px-3 py-1.5 rounded-full text-[11.5px] cursor-pointer">Import</button>
+              <input id="set-backup-file" type="file" accept="application/json,.json" class="hidden" />
             </div>
           </div>
 
@@ -5278,6 +6258,23 @@
           </div>
         </div>`;
 
+      const persistRouterFields = () => {
+        state.routerApiKey = body.querySelector('#set-router-key').value.trim();
+        state.routerUrl = body.querySelector('#set-router-url').value.trim() || 'https://openrouter.ai/api/v1/chat/completions';
+        state.routerModel = body.querySelector('#set-router-model').value.trim() || 'openrouter/free';
+        state.routerLaneModels = {
+          echo: body.querySelector('#set-lane-echo')?.value.trim() || '',
+          sonar: body.querySelector('#set-lane-sonar')?.value.trim() || '',
+          lidar: body.querySelector('#set-lane-lidar')?.value.trim() || ''
+        };
+        const rawFb = body.querySelector('#set-router-fallbacks')?.value || '';
+        const parsedFb = rawFb.split(',').map(s => s.trim()).filter(Boolean);
+        state.routerFallbackModels = parsedFb.length ? parsedFb : ['openrouter/free'];
+        state.routerTemperature = Number(body.querySelector('#set-router-temp')?.value || 0.7);
+        saveState();
+        refreshOpenJarvisWindow();
+      };
+
       body.querySelector('#set-theme-toggle').addEventListener('click', () => {
         applyTheme(state.theme === 'dark' ? 'light' : 'dark');
         renderSettingsApp(body);
@@ -5286,17 +6283,54 @@
         state.defaultMode = e.target.value;
         setMode(e.target.value);
       });
-      body.querySelector('#set-save-key').addEventListener('click', () => {
-        state.apiKey = body.querySelector('#set-api-key').value.trim();
+      body.querySelector('#set-toggle-key-vis')?.addEventListener('click', (e) => {
+        const inp = body.querySelector('#set-router-key');
+        if (!inp) return;
+        const showing = inp.type === 'text';
+        inp.type = showing ? 'password' : 'text';
+        e.currentTarget.textContent = showing ? 'Show' : 'Hide';
+      });
+      body.querySelectorAll('.set-rpreset').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = ROUTER_PRESETS.find(x => x.id === btn.dataset.rpreset);
+          if (!p) return;
+          body.querySelector('#set-router-url').value = p.url;
+          body.querySelector('#set-router-model').value = p.model;
+          persistRouterFields();
+          showToast(`Preset applied: ${p.label}`);
+        });
+      });
+      body.querySelector('#set-router-temp')?.addEventListener('input', (e) => {
+        const lbl = body.querySelector('#set-temp-val');
+        if (lbl) lbl.textContent = Number(e.target.value).toFixed(2);
+      });
+      body.querySelector('#set-save-router').addEventListener('click', () => {
+        persistRouterFields();
+        showToast('Router settings saved');
+      });
+      body.querySelector('#set-test-router').addEventListener('click', async () => {
+        persistRouterFields();
+        const msgEl = body.querySelector('#set-router-test-msg');
+        if (msgEl) msgEl.textContent = 'Testing router connection...';
+        const res = await testRouterConnection();
+        if (msgEl) {
+          msgEl.textContent = res.ok
+            ? `Connected · ${res.model} responded in ${res.latencyMs}ms`
+            : `Connection failed: ${res.error}`;
+        }
         saveState();
-        showToast(
-          state.apiKey
-            ? 'API key saved in this browser'
-            : (LOCAL_GEMINI_API_KEY ? 'Using local key from code' : 'API key cleared')
-        );
+      });
+      body.querySelector('#set-img-model')?.addEventListener('change', (e) => {
+        state.imageModel = e.target.value;
+        saveState();
+        showToast('Image model -> ' + e.target.value);
+      });
+      body.querySelector('#set-img-enhance')?.addEventListener('change', (e) => {
+        state.imageEnhance = Boolean(e.target.checked);
+        saveState();
       });
       body.querySelector('#set-save-cloud').addEventListener('click', async () => {
-        state.apiKey = body.querySelector('#set-api-key').value.trim();
+        persistRouterFields();
         state.googleClientId = body.querySelector('#set-google-cid').value.trim();
         state.firebaseConfigJson = body.querySelector('#set-fb-json').value.trim();
         saveState();
@@ -5306,17 +6340,12 @@
       });
       body.querySelector('#set-export-auth').addEventListener('click', exportStandaloneAuthHtml);
       body.querySelector('#set-open-packs').addEventListener('click', openPacksModal);
-      const puterStatusEl = body.querySelector('#set-puter-status');
-      const puterBtn = body.querySelector('#set-puter-signin');
-      const syncPuterUi = () => {
-        const signedIn = Boolean(window.puter?.auth?.isSignedIn?.());
-        if (puterStatusEl) puterStatusEl.textContent = signedIn ? 'Nano Banana 3 · Signed in to Puter' : 'Nano Banana 3 · User-Pays (no key needed)';
-        if (puterBtn) puterBtn.textContent = signedIn ? 'Connected' : 'Sign in';
-      };
-      syncPuterUi();
-      puterBtn?.addEventListener('click', async () => {
-        const ok = await signInToPuter();
-        if (ok) syncPuterUi();
+      body.querySelector('#set-backup-export')?.addEventListener('click', () => exportWorkspaceBackup(false));
+      body.querySelector('#set-backup-import')?.addEventListener('click', () => body.querySelector('#set-backup-file')?.click());
+      body.querySelector('#set-backup-file')?.addEventListener('change', (e) => {
+        const f = e.target.files?.[0];
+        if (f) importWorkspaceBackup(f);
+        e.target.value = '';
       });
     }
 
@@ -5922,6 +6951,38 @@
         saveState();
       });
       document.getElementById('voice-open-packs')?.addEventListener('click', openPacksModal);
+      document.getElementById('voice-float-orb')?.addEventListener('click', toggleFloatingPipOrb);
+      document.getElementById('voice-wake-btn')?.addEventListener('click', () => toggleWakeWord());
+      document.getElementById('voice-loop-btn')?.addEventListener('click', () => {
+        const j = getJarvisState();
+        j.continuousVoice = !j.continuousVoice;
+        saveState();
+        syncVoiceControlButtons();
+        showToast(j.continuousVoice ? 'Continuous voice loop enabled' : 'Continuous voice loop disabled');
+      });
+
+      // Global Jarvis OS keyboard shortcuts
+      document.addEventListener('keydown', (e) => {
+        const mod = e.metaKey || e.ctrlKey;
+        if (!mod) return;
+        const k = e.key.toLowerCase();
+        if (k === 'k' && !e.shiftKey) {
+          e.preventDefault();
+          openSpotlight();
+        } else if (e.shiftKey && k === 'j') {
+          e.preventDefault();
+          openApp('jarvis');
+        } else if (e.shiftKey && k === 'v') {
+          e.preventDefault();
+          openVoiceOverlay();
+        } else if (e.shiftKey && k === 'o') {
+          e.preventDefault();
+          toggleFloatingPipOrb();
+        } else if (e.shiftKey && k === 'n') {
+          e.preventDefault();
+          resetToNewChat();
+        }
+      });
 
       document.getElementById('packs-close')?.addEventListener('click', closePacksModal);
       document.getElementById('packs-modal')?.addEventListener('click', (e) => {
@@ -6010,6 +7071,8 @@
       setInterval(updateDockClock, 15000);
       bindEvents();
       loadDownloadedPacks();
+      syncVoiceControlButtons();
+      if (getJarvisState().wakeWordEnabled) startWakeWordListener();
 
       Object.keys(state.openApps || {}).forEach(id => {
         if (state.openApps[id] && APP_META[id]) openApp(id);
